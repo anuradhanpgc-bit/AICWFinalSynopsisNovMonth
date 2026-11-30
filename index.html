@@ -162,6 +162,240 @@
   }
   @media print{body{background:#fff;color:#111}.controls{display:none}}
 </style>
+
+<style>
+/* ============================================================
+   LIGHT-BLUE REFRESH  — living tiles, popping charts, hover morph
+   Page: light-to-dark blue gradient, left to right
+   ============================================================ */
+:root{
+  --ink:#0e1f38;
+  --muted:#54698a;
+  --line:rgba(23,105,170,.16);
+  --panel-solid:#ffffff;
+  --blue:#1769aa;
+  --blue-deep:#0d4d86;
+  --teal-ink:#0e9a83;
+  --rose-ink:#d92b63;
+}
+
+/* ---------- page canvas: lighter left → deeper right ---------- */
+body{
+  color:var(--ink);
+  /* two-colour band: green on the left, blue on the right */
+  background:linear-gradient(100deg,#0e9e64 0%,#1a53d6 100%);
+  background-attachment:fixed;
+}
+
+/* ---------- header ---------- */
+.eyebrow{
+  color:#0a5c3f;
+  background:rgba(255,255,255,.93);
+  border:1px solid rgba(255,255,255,.7);
+  box-shadow:0 8px 22px -10px rgba(0,40,20,.55);
+}
+.eyebrow i{background:var(--teal-ink);box-shadow:0 0 12px rgba(14,154,131,.8)}
+h1{
+  background:linear-gradient(100deg,#ffffff 0%,#e6fff5 46%,#eaf1ff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 16px rgba(2,22,14,.35));
+}
+.lede{color:#f1fbf6;text-shadow:0 1px 8px rgba(2,22,14,.28)}
+.notice{
+  color:#7a4a00;
+  background:rgba(255,255,255,.92);
+  border:1px dashed rgba(214,138,0,.65);
+  box-shadow:0 8px 22px -14px rgba(120,80,0,.6);
+}
+
+/* ---------- controls bar ---------- */
+.controls{
+  background:rgba(255,255,255,.72);
+  backdrop-filter:blur(16px) saturate(1.4);
+  border-top:1px solid rgba(255,255,255,.9);
+  border-bottom:1px solid rgba(23,105,170,.22);
+  box-shadow:0 10px 30px -18px rgba(13,77,134,.55);
+}
+.fld label{color:#5b7192}
+select,input[type=search]{
+  background:#fff;
+  color:var(--ink);
+  border:1px solid rgba(23,105,170,.28);
+  box-shadow:0 2px 6px -3px rgba(13,77,134,.35);
+}
+select:hover,input[type=search]:hover{border-color:var(--blue);background:#fbfdff}
+select:focus,input[type=search]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(23,105,170,.18)}
+select option{background:#fff;color:var(--ink)}
+.seg{border:1px solid rgba(23,105,170,.28);background:#fff;box-shadow:0 2px 6px -3px rgba(13,77,134,.3)}
+.seg button{color:#4a5f80}
+.seg button:hover{background:rgba(23,105,170,.10);color:var(--blue-deep)}
+.seg button.on{background:linear-gradient(120deg,#1f7ac0,#1769aa);color:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+.btn{
+  background:#fff;color:var(--blue-deep);
+  border:1px solid rgba(23,105,170,.3);
+  box-shadow:0 2px 8px -4px rgba(13,77,134,.4);
+  transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease;
+}
+.btn:hover{background:#f2f8ff;border-color:var(--blue);transform:translateY(-2px);box-shadow:0 8px 18px -8px rgba(23,105,170,.75)}
+.btn:active{transform:translateY(0) scale(.97)}
+.btn.accent{background:linear-gradient(120deg,#12c9ab,#0e9a83);color:#02201b;border:0}
+.btn.accent:hover{box-shadow:0 10px 22px -10px rgba(14,154,131,.9)}
+.count{color:#4a5f80}
+.count b{color:#08213f}
+
+/* ---------- KPI tiles: lift, colour-flood and re-shape on hover ---------- */
+.kpi{
+  background:linear-gradient(160deg,#ffffff 0%,#f4f9ff 100%);
+  border:1px solid rgba(23,105,170,.18);
+  box-shadow:0 10px 26px -18px rgba(13,77,134,.7);
+  transition:transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease,
+             border-radius .28s ease, border-color .28s ease, background .28s ease;
+  will-change:transform;
+}
+.kpi:hover{
+  transform:translateY(-7px) scale(1.055) rotate(-.5deg);
+  border-radius:26px;
+  border-color:var(--c);
+  background:#f1f8ff;                                   /* fallback */
+  background:linear-gradient(160deg,#ffffff 0%, color-mix(in srgb, var(--c) 16%, #ffffff) 100%);
+  box-shadow:0 26px 46px -20px rgba(13,77,134,.55);      /* fallback */
+  box-shadow:0 26px 46px -20px color-mix(in srgb, var(--c) 75%, transparent);
+}
+.kpi-k{color:#5b7192;transition:color .25s}
+.kpi:hover .kpi-k{color:#3b5473;color:color-mix(in srgb, var(--c) 70%, #23384f)}
+.kpi-v{color:#0b2b4d;transition:transform .28s ease,color .28s ease}
+.kpi:hover .kpi-v{transform:scale(1.09) translateY(-1px);color:#0b2b4d;color:color-mix(in srgb, var(--c) 80%, #08213f)}
+.kpi-d{color:#6a7f9c}
+.kpi::after{width:4px;transition:width .28s ease,box-shadow .28s ease}
+.kpi:hover::after{width:7px;box-shadow:0 0 16px var(--c)}
+
+/* ---------- chart tiles ---------- */
+.card{
+  position:relative;
+  background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);
+  border:1px solid rgba(23,105,170,.16);
+  box-shadow:0 12px 30px -22px rgba(13,77,134,.85);
+  transition:transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s ease,
+             border-radius .3s ease, border-color .3s ease;
+}
+.card::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:18px 18px 0 0;
+  background:linear-gradient(90deg,#ff5d8f,#8b6bff,#12d6b6,#ffab2e);
+  opacity:0;transition:opacity .3s ease;pointer-events:none;
+}
+.card:hover{
+  transform:translateY(-6px) scale(1.022);
+  border-radius:26px;
+  border-color:rgba(23,105,170,.5);
+  box-shadow:0 30px 60px -28px rgba(13,77,134,.9);
+  z-index:5;
+}
+.card:hover::before{opacity:1}
+.card h3{color:#0d4d86}
+.card p.cap{color:#63799a}
+
+/* ---------- bars: grow, warm up and thicken on hover ---------- */
+.bars::-webkit-scrollbar-thumb{background:rgba(23,105,170,.28)}
+.brow{border-radius:9px;transition:background .18s ease,transform .18s ease}
+.brow:hover{background:rgba(23,105,170,.09);transform:translateX(3px)}
+.blabel{min-width:0;color:#334a68;transition:color .18s ease,font-weight .18s ease}
+.brow:hover .blabel{color:#0b2b4d;font-weight:600}
+.btrack{
+  background:#e6eef9;height:9px;border-radius:99px;
+  transition:height .22s cubic-bezier(.2,.8,.2,1), background .22s ease;
+  box-shadow:inset 0 1px 2px rgba(13,77,134,.12);
+}
+.brow:hover .btrack{height:14px;background:#dbe7f7}
+.bfill{transition:width .55s cubic-bezier(.2,.8,.2,1), transform .22s ease, filter .22s ease;transform-origin:left center}
+.brow:hover .bfill{transform:scaleY(1.25);filter:saturate(1.45) brightness(1.05)}
+.bval{color:#0b2b4d}
+.bval span{color:#6a7f9c}
+.brow:hover .bval{color:#08213f}
+
+/* ---------- donuts & legends ---------- */
+.donut{transition:transform .3s cubic-bezier(.2,.8,.2,1), filter .3s ease}
+.donut:hover{transform:scale(1.07) rotate(3deg);filter:saturate(1.25) drop-shadow(0 8px 16px rgba(13,77,134,.28))}
+.donut text{fill:#0b2b4d}
+.donut .cap{fill:#6a7f9c}
+.leg li{border-bottom:1px dashed rgba(23,105,170,.18);border-radius:8px;transition:background .18s ease,padding .18s ease,color .18s ease}
+.leg li:hover{background:rgba(23,105,170,.09);padding-left:7px;color:#08213f}
+.leg b{color:#0b2b4d}
+.leg em{color:#6a7f9c}
+
+/* ---------- likert ---------- */
+.likn{color:#6a7f9c}
+.likkey{color:#5b7192}
+.likb{transition:height .5s cubic-bezier(.2,.8,.2,1), transform .2s ease, filter .2s ease}
+.likcell:hover .likb{transform:scaleX(1.45);filter:saturate(1.4)}
+
+/* ---------- cohort compare ---------- */
+.cohortkey{color:rgba(255,255,255,.92)}
+.cohortkey span{background:rgba(255,255,255,.92);color:#12334f;border:1px solid rgba(255,255,255,.8);
+  padding:4px 10px;border-radius:99px;box-shadow:0 4px 14px -8px rgba(0,20,40,.6)}
+.cohortkey span[style*="#7e729e"]{background:transparent;border:0;box-shadow:none;
+  color:rgba(255,255,255,.75);padding:0}
+.cmprow{border-radius:9px;transition:background .18s ease,transform .18s ease}
+.cmprow:hover{background:rgba(23,105,170,.09);transform:translateX(3px)}
+.cmplabel{color:#334a68;min-width:0}
+/* when paired bars are placed inside a donut slot, drop the flex wrapper */
+.donutwrap:has(.cmprow){display:block}
+.cmptrack{min-width:64px}
+.cmprow:hover .cmplabel{color:#0b2b4d;font-weight:600}
+.cmpbar{background:#e6eef9;transition:height .22s ease,background .22s ease;box-shadow:inset 0 1px 2px rgba(13,77,134,.12)}
+.cmprow:hover .cmpbar{height:9px;background:#dbe7f7}
+.cmpvals{color:#5b7192;min-width:0}
+.cmpvals b{color:#0b2b4d}
+.gapitem{border-bottom:1px dashed rgba(23,105,170,.18);border-radius:8px;padding-left:4px;
+  transition:background .18s ease,transform .18s ease}
+.gapitem:hover{background:rgba(23,105,170,.08);transform:translateX(3px)}
+.gapitem em{color:#63799a}
+.kpi2 .v{transition:transform .25s ease}
+.kpi:hover .kpi2 .v{transform:scale(1.06)}
+.kpi2 .l{color:#6a7f9c}
+
+/* ---------- table ---------- */
+.tablewrap{border:1px solid rgba(23,105,170,.18);background:#fff;
+  box-shadow:inset 0 1px 0 #fff}
+th{background:#eaf3ff;color:#1c5488;border-bottom:1px solid rgba(23,105,170,.2)}
+th:hover{color:#0b2b4d;background:#e0edff}
+td{color:#24374f;border-top:1px solid rgba(23,105,170,.10)}
+tbody tr{transition:background .16s ease,transform .16s ease}
+tbody tr:hover{background:rgba(23,105,170,.08);transform:translateX(2px)}
+.pager{color:#5b7192}
+.empty{color:#63799a}
+
+/* ---------- footer ---------- */
+footer{color:rgba(255,255,255,.9);border-top:1px solid rgba(255,255,255,.35)}
+footer b{color:#fff}
+
+/* ---------- floating chat dock: match the lighter page ---------- */
+.ai-chat-dock .ai-chat-icon{
+  background:linear-gradient(135deg,#25c98d,#1f9de2 55%,#3b6ef0);
+  border:2px solid rgba(255,255,255,.92);
+  box-shadow:0 14px 34px -10px rgba(2,20,45,.65),0 0 0 6px rgba(255,255,255,.14);
+  transition:transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, border-radius .28s ease;
+}
+.ai-chat-dock .ai-chat-icon:hover{
+  transform:scale(1.16) rotate(-6deg);
+  border-radius:34%;
+  box-shadow:0 18px 40px -12px rgba(14,154,131,.85);
+}
+.ai-chat-dock .ai-chat-popup{background:#fff;border:1px solid rgba(23,105,170,.2);box-shadow:0 18px 44px -18px rgba(13,77,134,.7)}
+.ai-chat-dock .ai-chat-popup a{transition:transform .2s ease,background .2s ease,box-shadow .2s ease}
+.ai-chat-dock .ai-chat-popup a:hover{transform:translateY(-2px);box-shadow:0 10px 22px -10px rgba(101,57,184,.8)}
+
+/* ---------- small screens: let the page breathe ---------- */
+@media (max-width:640px){
+  .controls{position:static}
+  .card:hover,.kpi:hover{transform:none;border-radius:22px}
+}
+
+/* ---------- respect reduced-motion ---------- */
+@media (prefers-reduced-motion: reduce){
+  .card:hover,.kpi:hover,.brow:hover,.cmprow:hover,.donut:hover,.ai-chat-dock .ai-chat-icon:hover{transform:none}
+}
+</style>
+
 </head>
 <body>
 <div id="tip"></div>
@@ -200,8 +434,8 @@
   <section class="kpis" id="kpis"></section>
 
   <div class="cohortkey" id="cohortkey">
-    <span><i class="swatch" style="background:#12d6b6"></i>First-generation (Yes)</span>
-    <span><i class="swatch" style="background:#ff5d8f"></i>Not first-generation (No / Not sure)</span>
+    <span><i class="swatch" style="background:#0e9a83"></i>First-generation (Yes)</span>
+    <span><i class="swatch" style="background:#d92b63"></i>Not first-generation (No / Not sure)</span>
     <span style="color:#7e729e">Bars are scaled to each cohort's own size — compare the percentages, not the lengths.</span>
   </div>
 
@@ -236,9 +470,9 @@
       <p class="cap">Interest, AI confidence and access to guidance, shown as a distribution. Hover a bar for counts.</p>
       <div id="c-likert"></div>
       <div class="likkey">
-        <span><i style="background:#ff5d8f"></i>Entrepreneurial interest</span>
+        <span><i style="background:#d92b63"></i>Entrepreneurial interest</span>
         <span><i style="background:#8b6bff"></i>AI confidence</span>
-        <span><i style="background:#12d6b6"></i>Access to guidance</span>
+        <span><i style="background:#0e9a83"></i>Access to guidance</span>
       </div>
     </div>
     <div class="card">
@@ -405,38 +639,17 @@
 .ai-chat-popup a:hover {
     background: #6539B8;
 }
+
 </style>
-
-<div class="ai-chat-dock">
-
-    <!-- AI Popup -->
-    <div class="ai-chat-popup">
-        <h3>👋 Hi! Need Assistance?</h3>
-
-        <p>
-          Have a question? Chat with our AI Agent
-          and get instant answers and assistance.
-        </p>
-
-        <a href="https://vdk-viber-runtime-prod.bot.botpress.host/edge/?botId=8e92d172-27aa-47e4-9e10-6134216c6109"
-           target="_blank"
-           rel="noopener noreferrer">
-           ✨ Chat with Startup Sathi
-        </a>
-    </div>
-
-    <!-- Floating Chat Icon -->
-    <a href="https://vdk-viber-runtime-prod.bot.botpress.host/edge/?botId=8e92d172-27aa-47e4-9e10-6134216c6109"
-       target="_blank"
-       rel="noopener noreferrer"
-       class="ai-chat-icon"
-       title="Click to Chat with AI Startup Sathi"
-       aria-label="Chat with AI Startup Sathi"
-       style="text-decoration:none;">
-       ✦
-    </a>
-
-</div>
+<link rel="stylesheet" href="https://vdk-viber-runtime-prod.bot.botpress.host/edge/webchat.css" />
+<script src="https://vdk-viber-runtime-prod.bot.botpress.host/edge/webchat.js"></script>
+<script>
+  fetch("https://vdk-viber-runtime-prod.bot.botpress.host/edge/bots/8e92d172-27aa-47e4-9e10-6134216c6109/config")
+    .then((res) => res.json())
+    .then(({ webchat }) =>
+      VdkEdgeWebchat.mount({ ...webchat, mode: "bubble", baseUrl: "https://vdk-viber-runtime-prod.bot.botpress.host", botId: "8e92d172-27aa-47e4-9e10-6134216c6109" })
+    )
+</script>
 
   <footer>
     All data is simulated. Distributions are illustrative assumptions created for prototyping, not statistically representative estimates, and not real beneficiary data. Percentages are share of the currently filtered respondents; multi-select questions can sum past 100%.
@@ -632,7 +845,7 @@ const COLS = [
   {k:'lang', t:'Language'},
   {k:'time',  t:'Time/week'}
 ];
-const TAGCOLOR = {'Definitely yes':'#a3e635','Probably yes':'#12d6b6','Not sure':'#ffab2e','Probably no':'#ff5d8f'};
+const TAGCOLOR = {'Definitely yes':'#4d7c0f','Probably yes':'#0e9a83','Not sure':'#b45309','Probably no':'#d92b63'};
 function drawTable(rows){
   const s = state.sort;
   const sorted = [...rows].sort((a,b)=>{
@@ -711,8 +924,8 @@ function downloadCsv(){
 
 /* ---------- cohort compare ---------- */
 const CH = {
-  gen: {label:'First-gen', color:'#12d6b6', test:r => r.firstgen === 'Yes'},
-  oth: {label:'Others',    color:'#ff5d8f', test:r => r.firstgen !== 'Yes'}
+  gen: {label:'First-gen', color:'#0e9a83', test:r => r.firstgen === 'Yes'},
+  oth: {label:'Others',    color:'#d92b63', test:r => r.firstgen !== 'Yes'}
 };
 const cohorts = rows => ({ gen: rows.filter(CH.gen.test), oth: rows.filter(CH.oth.test) });
 
@@ -932,6 +1145,20 @@ $('q').addEventListener('input', e => { state.q = e.target.value; state.page = 0
 $('prev').onclick = () => { if (state.page>0){ state.page--; drawTable(filtered()); } };
 $('next').onclick = () => { state.page++; drawTable(filtered()); };
 renderAll();
+</script>
+
+<script>
+(function(){
+  function fixWraps(){
+    document.querySelectorAll('.donutwrap').forEach(function(w){
+      w.style.display = w.querySelector('.cmprow') ? 'block' : '';
+    });
+  }
+  new MutationObserver(fixWraps).observe(document.body, {childList:true, subtree:true});
+  document.addEventListener('DOMContentLoaded', fixWraps);
+  window.addEventListener('load', fixWraps);
+  fixWraps();
+})();
 </script>
 </body>
 </html>
