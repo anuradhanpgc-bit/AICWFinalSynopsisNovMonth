@@ -104,6 +104,35 @@
   .likn{font-size:9.6px;color:var(--muted);margin-top:4px}
   .likkey{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:9px;flex-wrap:wrap}
   .likkey i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:5px}
+  /* cohort compare */
+  .cohortkey{display:none;gap:18px;align-items:center;flex-wrap:wrap;margin:14px 0 0;font-size:11.6px;color:var(--muted)}
+  .cohortkey.on{display:flex}
+  .cohortkey span{display:inline-flex;align-items:center;gap:7px}
+  .swatch{width:22px;height:7px;border-radius:99px;display:inline-block;flex:0 0 auto}
+  .cmprow{display:grid;grid-template-columns:minmax(92px,34%) 1fr auto;gap:9px;align-items:center;
+    padding:3px;border-radius:7px;transition:.15s}
+  .cmprow:hover{background:rgba(255,255,255,.055)}
+  .cmplabel{font-size:11.6px;color:#ddd3f2;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cmptrack{display:flex;flex-direction:column;gap:3px}
+  .cmpbar{height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+  .cmpfill{height:100%;border-radius:99px;transition:width .55s cubic-bezier(.2,.8,.2,1);min-width:1px}
+  .cmpvals{font-size:10.4px;color:var(--muted);text-align:right;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cmpvals b{color:#fff;font-weight:700}
+  .gapbadge{display:inline-block;font-size:9.4px;padding:1px 6px;border-radius:99px;margin-left:5px;font-weight:700}
+  .kpi2{display:flex;gap:12px;align-items:flex-end;margin:5px 0 3px}
+  .kpi2 > div{flex:1;min-width:0}
+  .kpi2 .v{display:block;font-size:18.5px;font-weight:750;color:#fff;font-variant-numeric:tabular-nums;line-height:1.15}
+  .kpi2 .l{display:block;font-size:8.8px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+  .gapcard{grid-column:span 2}
+  .gapitem{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:7px 0;
+    border-bottom:1px dashed rgba(255,255,255,.08);font-size:12px}
+  .gapitem:last-child{border-bottom:0}
+  .gapitem em{font-style:normal;color:var(--muted);font-size:10.6px;display:block;margin-top:1px}
+  .gapitem .g{font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+  .likcmp{margin-top:8px}
+  .likcmp .rowhead{display:flex;align-items:baseline;gap:9px;font-size:11.4px;color:var(--muted);margin:8px 0 4px}
+  .likcmp .rowhead b{color:#fff;font-size:11.8px;font-weight:650}
+  .likcmp .rowhead .mn{margin-left:auto;font-size:12.4px;color:#fff;font-weight:700}
   /* table */
   .tablecard{margin-top:16px}
   .thead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
@@ -154,6 +183,10 @@
       <div class="fld"><label for="f-lang">Language</label><select id="f-lang"></select></div>
       <div class="fld"><label for="f-willing">Willingness</label><select id="f-willing"></select></div>
       <div class="spacer"></div>
+      <div class="seg" id="view">
+        <button data-view="overall" class="on">Overall</button>
+        <button data-view="compare">Compare cohorts</button>
+      </div>
       <div class="seg" id="mode">
         <button data-mode="count" class="on">Count</button>
         <button data-mode="pct">%</button>
@@ -166,6 +199,12 @@
 
   <section class="kpis" id="kpis"></section>
 
+  <div class="cohortkey" id="cohortkey">
+    <span><i class="swatch" style="background:#12d6b6"></i>First-generation (Yes)</span>
+    <span><i class="swatch" style="background:#ff5d8f"></i>Not first-generation (No / Not sure)</span>
+    <span style="color:#7e729e">Bars are scaled to each cohort's own size — compare the percentages, not the lengths.</span>
+  </div>
+
   <section class="charts">
     <div class="card wide">
       <h3>Most urgent challenge</h3>
@@ -174,7 +213,7 @@
     </div>
     <div class="card">
       <h3>Study field</h3>
-      <p class="cap">Click a slice's label to filter.</p>
+      <p class="cap" id="cap-field">Click a slice's label to filter.</p>
       <div class="donutwrap" id="c-field"></div>
     </div>
     <div class="card">
@@ -204,7 +243,7 @@
     </div>
     <div class="card">
       <h3>Willingness to use the assistant</h3>
-      <p class="cap">Stated intent after a one-line description.</p>
+      <p class="cap" id="cap-willing">Stated intent after a one-line description.</p>
       <div class="donutwrap" id="c-willing"></div>
     </div>
     <div class="card">
@@ -247,6 +286,11 @@
       <p class="cap">How the output should be packaged.</p>
       <div class="bars" id="c-format"></div>
     </div>
+    <div class="card gapcard" id="gaps-card" style="display:none">
+      <h3>Where the two cohorts diverge most</h3>
+      <p class="cap">Percentage-point gap between first-generation and other respondents, largest first. Only categories seen in both cohorts are compared.</p>
+      <div id="c-gaps"></div>
+    </div>
   </section>
 
   <section class="card tablecard">
@@ -267,11 +311,134 @@
       <button class="btn" id="next">Next</button>
     </div>
   </section>
+  
+<style>
+.ai-chat-dock {
+    position: fixed;
+    right: 25px;
+    bottom: 25px;
+    z-index: 99999;
+    font-family: Arial, sans-serif;
+}
+
+/* Floating AI icon */
+.ai-chat-icon {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1769AA, #6539B8);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    cursor: pointer;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.25);
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.ai-chat-icon:hover {
+    transform: scale(1.12);
+}
+
+/* Pulsing dot */
+.ai-chat-icon::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 12px;
+    height: 12px;
+    background: #20C997;
+    border: 2px solid white;
+    border-radius: 50%;
+}
+
+/* Popup message */
+.ai-chat-popup {
+    position: absolute;
+    bottom: 78px;
+    right: 0;
+    width: 260px;
+    background: white;
+    padding: 18px;
+    border-radius: 14px;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.2);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: all 0.3s ease;
+}
+
+.ai-chat-dock:hover .ai-chat-popup,
+.ai-chat-dock:focus-within .ai-chat-popup {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.ai-chat-popup h3 {
+    color: #1769AA;
+    margin: 0 0 8px;
+    font-size: 17px;
+}
+
+.ai-chat-popup p {
+    color: #555;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.ai-chat-popup a {
+    display: block;
+    text-align: center;
+    padding: 11px;
+    background: #1769AA;
+    color: white;
+    border-radius: 7px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.ai-chat-popup a:hover {
+    background: #6539B8;
+}
+</style>
+
+<div class="ai-chat-dock">
+
+    <!-- AI Popup -->
+    <div class="ai-chat-popup">
+        <h3>👋 Hi! Need Assistance?</h3>
+
+        <p>
+          Have a question? Chat with our AI Agent
+          and get instant answers and assistance.
+        </p>
+
+        <a href="https://vdk-viber-runtime-prod.bot.botpress.host/edge/?botId=8e92d172-27aa-47e4-9e10-6134216c6109"
+           target="_blank"
+           rel="noopener noreferrer">
+           ✨ Click to Chat with AI Agent
+        </a>
+    </div>
+
+    <!-- Floating Chat Icon -->
+    <a href="https://vdk-viber-runtime-prod.bot.botpress.host/edge/?botId=8e92d172-27aa-47e4-9e10-6134216c6109"
+       target="_blank"
+       rel="noopener noreferrer"
+       class="ai-chat-icon"
+       title="Click to Chat with AI Startup Sathi"
+       aria-label="Chat with AI Startup Sathi"
+       style="text-decoration:none;">
+       ✦
+    </a>
+
+</div>
 
   <footer>
-  <a href="https://vdk-viber-runtime-prod.bot.botpress.host/edge/?botId=8e92d172-27aa-47e4-9e10-6134216c6109" target="_blank" style="color:#A5B4FC"> Chat With Us </a>
-    
-    
     Source: <b>AI_Startup_Saathi_Synthetic_Dataset.xlsx</b> · sheet <i>Survey_Data</i>, 100 records, 26 fields.<br>
     All records are simulated. Distributions are illustrative assumptions created for prototyping, not statistically representative estimates, and not real beneficiary data. Percentages are share of the currently filtered respondents; multi-select questions can sum past 100%.
   </footer>
@@ -285,7 +452,7 @@ const FILTERS = {
   field:'field', edu:'edu', stage:'stage', firstgen:'firstgen', lang:'lang', willing:'willing'
 };
 const state = { field:'', edu:'', stage:'', firstgen:'', lang:'', willing:'',
-                mode:'count', q:'', sort:{k:'id',d:1}, page:0 };
+                mode:'count', compare:false, q:'', sort:{k:'id',d:1}, page:0 };
 const PAGE = 12;
 
 const $ = id => document.getElementById(id);
@@ -458,6 +625,7 @@ const COLS = [
   {k:'id',    t:'ID'},
   {k:'field', t:'Study field'},
   {k:'edu',   t:'Level'},
+  {k:'firstgen', t:'First-gen'},
   {k:'stage', t:'Stage'},
   {k:'challenge', t:'Urgent challenge'},
   {k:'support', t:'Needed support'},
@@ -486,7 +654,11 @@ function drawTable(rows){
 
   $('tb').innerHTML = slice.map(r => {
     const wc = TAGCOLOR[r.willing] || '#a99bc9';
-    return '<tr><td>'+esc(r.id)+'</td><td>'+esc(r.field)+'</td><td>'+esc(r.edu)+'</td><td>'+esc(r.stage)+'</td>' +
+    return '<tr><td>'+esc(r.id)+'</td><td>'+esc(r.field)+'</td><td>'+esc(r.edu)+'</td>'+
+      '<td><span class="tag" style="color:'+(r.firstgen==='Yes'?CH.gen.color:'#8f84ad')+';border-color:'+
+      (r.firstgen==='Yes'?CH.gen.color:'#8f84ad')+'55;background:'+(r.firstgen==='Yes'?CH.gen.color:'#8f84ad')+'14">'+
+      esc(r.firstgen||'—')+'</span></td>'+
+      '<td>'+esc(r.stage)+'</td>' +
       '<td>'+esc(r.challenge)+'</td><td>'+esc(r.support)+'</td>' +
       '<td><span class="tag" style="color:'+wc+';border-color:'+wc+'55;background:'+wc+'14">'+esc(r.willing||'—')+'</span></td>' +
       '<td>'+esc(r.lang)+'</td><td>'+esc(r.time)+'</td></tr>';
@@ -538,26 +710,200 @@ function downloadCsv(){
   a.click(); URL.revokeObjectURL(a.href);
 }
 
+/* ---------- cohort compare ---------- */
+const CH = {
+  gen: {label:'First-gen', color:'#12d6b6', test:r => r.firstgen === 'Yes'},
+  oth: {label:'Others',    color:'#ff5d8f', test:r => r.firstgen !== 'Yes'}
+};
+const cohorts = rows => ({ gen: rows.filter(CH.gen.test), oth: rows.filter(CH.oth.test) });
+
+function cmpPair(el, rows, key, opts={}){
+  const { multi=false, limit=12 } = opts;
+  const { gen, oth } = cohorts(rows);
+  const g = new Map(tally(gen, key, multi));
+  const o = new Map(tally(oth, key, multi));
+  const nG = gen.length || 1, nO = oth.length || 1;
+  const labels = [...new Set([...g.keys(), ...o.keys()])]
+    .map(l => [l, (g.get(l)||0) + (o.get(l)||0)])
+    .sort((a,b) => b[1]-a[1])
+    .slice(0, limit);
+  el.innerHTML = '';
+  if (!labels.length){ el.innerHTML = '<div class="empty">No data under these filters.</div>'; return; }
+  let max = 1;
+  labels.forEach(([l]) => {
+    max = Math.max(max, (g.get(l)||0)/nG*100, (o.get(l)||0)/nO*100);
+  });
+  labels.forEach(([label]) => {
+    const gv = g.get(label)||0, ov = o.get(label)||0;
+    const gp = gv/nG*100, op = ov/nO*100;
+    const gap = gp - op;
+    const gcol = gap >= 0 ? '#12d6b6' : '#7e729e';
+    const badge = Math.abs(gap) < 3 ? '' :
+      '<span class="gapbadge" style="color:'+gcol+';background:'+gcol+'1f">'+(gap>0?'+':'')+gap.toFixed(0)+'pp</span>';
+    const row = document.createElement('div');
+    row.className = 'cmprow';
+    row.innerHTML =
+      '<div class="cmplabel">'+esc(label)+'</div>'+
+      '<div class="cmptrack">'+
+        '<div class="cmpbar"><div class="cmpfill" data-w="'+(gp/max*100)+'" style="width:0;background:'+CH.gen.color+'"></div></div>'+
+        '<div class="cmpbar"><div class="cmpfill" data-w="'+(op/max*100)+'" style="width:0;background:'+CH.oth.color+'"></div></div>'+
+      '</div>'+
+      '<div class="cmpvals"><b style="color:'+CH.gen.color+'">'+gp.toFixed(0)+'%</b> · '+gv+
+        '<br><b style="color:'+CH.oth.color+'">'+op.toFixed(0)+'%</b> · '+ov+badge+'</div>';
+    bindTip(row, '<b>'+esc(label)+'</b><br>First-generation: '+gv+' of '+gen.length+' · '+gp.toFixed(0)+'%'+
+      '<br>Not first-generation: '+ov+' of '+oth.length+' · '+op.toFixed(0)+'%'+
+      '<br>Gap: '+(gap>0?'+':'')+gap.toFixed(1)+' percentage points');
+    if (opts.filterKey){
+      row.style.cursor = 'pointer';
+      row.title = 'Click to filter by ' + label;
+      row.onclick = () => {
+        state[opts.filterKey] = state[opts.filterKey] === label ? '' : label;
+        syncSelects(); state.page = 0; renderAll();
+      };
+    }
+    requestAnimationFrame(() => {
+      row.querySelectorAll('.cmpfill').forEach(f => f.style.width = f.dataset.w + '%');
+    });
+    el.appendChild(row);
+  });
+}
+
+function drawKpisCmp(rows){
+  const { gen, oth } = cohorts(rows);
+  const mean = (arr,k) => { const v = arr.map(r=>+r[k]).filter(x=>x>=1&&x<=5); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : 0; };
+  const share = (arr,f) => arr.length ? arr.filter(f).length/arr.length*100 : 0;
+  const defs = [
+    ['Respondents', c => String(c.length)],
+    ['Mean interest /5', c => mean(c,'interest').toFixed(2)],
+    ['AI confidence /5', c => mean(c,'aiconf').toFixed(2)],
+    ['Low AI confidence', c => share(c, r => r.aiconf && +r.aiconf <= 2).toFixed(0)+'%'],
+    ['No regular guidance', c => share(c, r => String(r.sources||'').includes('No regular guidance')).toFixed(0)+'%'],
+    ['Would use Sathi', c => share(c, r => r.willing==='Definitely yes' || r.willing==='Probably yes').toFixed(0)+'%']
+  ];
+  $('kpis').innerHTML = defs.map(([k,fn], i) => {
+    const c = ['#ff5d8f','#8b6bff','#12d6b6','#ffab2e','#4d8dff','#a3e635'][i];
+    return '<div class="kpi" style="--c:'+c+'"><span class="kpi-k">'+k+'</span>'+
+      '<div class="kpi2"><div><span class="v" style="color:'+CH.gen.color+'">'+fn(gen)+'</span><span class="l">First-gen</span></div>'+
+      '<div><span class="v" style="color:'+CH.oth.color+'">'+fn(oth)+'</span><span class="l">Not first-gen</span></div></div></div>';
+  }).join('');
+}
+
+function drawCmpLikert(el, rows){
+  const { gen, oth } = cohorts(rows);
+  const metrics = [
+    ['Entrepreneurial interest', 'interest'],
+    ['AI confidence', 'aiconf'],
+    ['Access to guidance', 'access']
+  ];
+  let html = '';
+  metrics.forEach(([title, key]) => {
+    const counts = c => { const a = [0,0,0,0,0]; c.forEach(r => { const v = +r[key]; if (v>=1&&v<=5) a[v-1]++; }); return a; };
+    const gc = counts(gen), oc = counts(oth);
+    const gN = gc.reduce((a,b)=>a+b,0)||1, oN = oc.reduce((a,b)=>a+b,0)||1;
+    const max = Math.max(1, ...gc, ...oc);
+    const avg = (c,n) => c.reduce((s,v,i)=>s+v*(i+1),0)/n;
+    const block = (c, n, color, name) => {
+      let cells = '';
+      for (let i=0;i<5;i++){
+        const h = Math.max(2, c[i]/max*100);
+        cells += '<div class="likcell"><div class="likbars"><div class="likb" data-h="'+h+'" '+
+          'style="width:14px;height:0;background:'+color+'" data-tip2="'+name+' · '+(i+1)+'/5 — '+c[i]+' of '+n+'"></div></div>'+
+          '<div class="likn">'+(i+1)+'</div></div>';
+      }
+      return '<div class="rowhead"><i class="dot" style="background:'+color+'"></i><b>'+name+'</b>'+
+             '<span class="mn" style="color:'+color+'">'+avg(c,n).toFixed(2)+'</span></div><div class="lik">'+cells+'</div>';
+    };
+    html += '<div class="likcmp"><div class="rowhead" style="color:#e6dcff;font-size:12px;letter-spacing:.06em;text-transform:uppercase"><b>'+title+'</b></div>'+
+      block(gc, gN, CH.gen.color, 'First-gen') + block(oc, oN, CH.oth.color, 'Others') + '</div>';
+  });
+  el.innerHTML = html;
+  requestAnimationFrame(() => el.querySelectorAll('.likb').forEach(b => { b.style.height = b.dataset.h + '%'; }));
+  el.querySelectorAll('.likb').forEach(b => { const t = b.dataset.tip2; bindTip(b, t.replace(' — ', '<br>')); });
+}
+
+function drawGaps(rows){
+  const { gen, oth } = cohorts(rows);
+  if (gen.length < 5 || oth.length < 5){
+    $('c-gaps').innerHTML = '<div class="empty">Both cohorts need at least 5 respondents for a fair comparison.</div>';
+    return;
+  }
+  const fields = [['challenge','Urgent challenge'],['stage','Stage'],['support','Needed support'],
+                  ['wanted','Wanted AI feature'],['aiconcern','AI concern'],['time','Weekly time'],
+                  ['benefit','Expected benefit'],['format','Guidance format'],['biztype','Business type'],
+                  ['motivation','Motivation'],['additional','Extra support']];
+  const out = [];
+  fields.forEach(([k, nice]) => {
+    const g = new Map(tally(gen, k)), o = new Map(tally(oth, k));
+    [...new Set([...g.keys(), ...o.keys()])].forEach(lab => {
+      const gv = g.get(lab)||0, ov = o.get(lab)||0;
+      if (gv + ov < 4) return;
+      const gp = gv/gen.length*100, op = ov/oth.length*100;
+      out.push({ lab, nice, gp, op, gap: gp-op });
+    });
+  });
+  out.sort((a,b) => Math.abs(b.gap) - Math.abs(a.gap));
+  const top = out.slice(0, 6);
+  $('c-gaps').innerHTML = top.map(d => {
+    const up = d.gap > 0;
+    const col = up ? CH.gen.color : CH.oth.color;
+    return '<div class="gapitem"><div>'+esc(d.lab)+
+      '<em>'+esc(d.nice)+' · first-gen '+d.gp.toFixed(0)+'% vs others '+d.op.toFixed(0)+'%</em></div>'+
+      '<div class="g" style="color:'+col+'">'+(up?'+':'')+d.gap.toFixed(0)+'<span style="font-size:10px">pp</span></div></div>';
+  }).join('');
+}
+
 /* ---------- render ---------- */
 function renderAll(){
   const rows = filtered();
   $('count').innerHTML = 'Showing <b>'+rows.length+'</b> of '+DATA.length+' respondents';
-  drawKpis(rows);
-  drawBars($('c-challenge'), rows, 'challenge', {filterKey:null});
-  drawDonut($('c-field'), rows, 'field', {filterKey:'field'});
-  drawBars($('c-stage'), rows, 'stage', {filterKey:'stage'});
-  drawBars($('c-wanted'), rows, 'wanted');
-  drawBars($('c-support'), rows, 'support');
-  drawLikert($('c-likert'), rows);
-  drawDonut($('c-willing'), rows, 'willing', {filterKey:'willing'});
-  drawBars($('c-time'), rows, 'time');
-  drawBars($('c-lang'), rows, 'lang', {filterKey:'lang'});
-  drawBars($('c-aitool'), rows, 'aitool');
-  drawBars($('c-concern'), rows, 'aiconcern');
-  drawBars($('c-trust'), rows, 'trust', {multi:true});
-  drawBars($('c-sources'), rows, 'sources', {multi:true});
-  drawBars($('c-benefit'), rows, 'benefit');
-  drawBars($('c-format'), rows, 'format');
+  $('cohortkey').classList.toggle('on', state.compare);
+  $('mode').style.opacity = state.compare ? .35 : 1;
+  $('mode').style.pointerEvents = state.compare ? 'none' : 'auto';
+  $('mode').title = state.compare ? 'Cohort view always compares percentages' : 'Show counts or percentages';
+  $('gaps-card').style.display = state.compare ? '' : 'none';
+  $('cap-field').textContent = state.compare
+    ? 'Share within each cohort — click a row to filter.'
+    : "Click a slice's label to filter.";
+  $('cap-willing').textContent = state.compare
+    ? 'Share within each cohort — click a row to filter.'
+    : 'Stated intent after a one-line description.';
+
+  if (state.compare){
+    drawKpisCmp(rows);
+    cmpPair($('c-challenge'), rows, 'challenge');
+    cmpPair($('c-field'), rows, 'field', {filterKey:'field'});
+    cmpPair($('c-stage'), rows, 'stage', {filterKey:'stage'});
+    cmpPair($('c-wanted'), rows, 'wanted');
+    cmpPair($('c-support'), rows, 'support');
+    drawCmpLikert($('c-likert'), rows);
+    cmpPair($('c-willing'), rows, 'willing', {filterKey:'willing'});
+    cmpPair($('c-time'), rows, 'time');
+    cmpPair($('c-lang'), rows, 'lang', {filterKey:'lang'});
+    cmpPair($('c-aitool'), rows, 'aitool');
+    cmpPair($('c-concern'), rows, 'aiconcern');
+    cmpPair($('c-trust'), rows, 'trust', {multi:true});
+    cmpPair($('c-sources'), rows, 'sources', {multi:true});
+    cmpPair($('c-benefit'), rows, 'benefit');
+    cmpPair($('c-format'), rows, 'format');
+    drawGaps(rows);
+  } else {
+    drawKpis(rows);
+    drawBars($('c-challenge'), rows, 'challenge', {filterKey:null});
+    drawDonut($('c-field'), rows, 'field', {filterKey:'field'});
+    drawBars($('c-stage'), rows, 'stage', {filterKey:'stage'});
+    drawBars($('c-wanted'), rows, 'wanted');
+    drawBars($('c-support'), rows, 'support');
+    drawLikert($('c-likert'), rows);
+    drawDonut($('c-willing'), rows, 'willing', {filterKey:'willing'});
+    drawBars($('c-time'), rows, 'time');
+    drawBars($('c-lang'), rows, 'lang', {filterKey:'lang'});
+    drawBars($('c-aitool'), rows, 'aitool');
+    drawBars($('c-concern'), rows, 'aiconcern');
+    drawBars($('c-trust'), rows, 'trust', {multi:true});
+    drawBars($('c-sources'), rows, 'sources', {multi:true});
+    drawBars($('c-benefit'), rows, 'benefit');
+    drawBars($('c-format'), rows, 'format');
+  }
   drawTable(rows);
 }
 
@@ -569,6 +915,12 @@ $('mode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   state.mode = b.dataset.mode;
   [...$('mode').children].forEach(x => x.classList.toggle('on', x===b));
+  renderAll();
+});
+$('view').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.compare = b.dataset.view === 'compare';
+  [...$('view').children].forEach(x => x.classList.toggle('on', x===b));
   renderAll();
 });
 $('reset').onclick = () => {
