@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Startup Sathi — Interactive Insight Dashboard</title>
+<style>
+  :root{
+    --bg:#080513; --panel:rgba(255,255,255,.055); --panel-solid:#151029; --ink:#f7f3ff;
+    --muted:#a99bc9; --line:rgba(255,255,255,.10);
+    --rose:#ff5d8f; --violet:#8b6bff; --teal:#12d6b6; --amber:#ffab2e; --blue:#4d8dff; --lime:#a3e635; --pink:#ff7ac6;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;padding:0 0 60px;color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    background:
+      radial-gradient(1000px 560px at 6% -8%, rgba(139,107,255,.45), transparent 62%),
+      radial-gradient(900px 520px at 98% 0%, rgba(255,93,143,.32), transparent 58%),
+      radial-gradient(800px 700px at 46% 106%, rgba(18,214,182,.26), transparent 64%),
+      var(--bg);
+    background-attachment:fixed; min-height:100vh;
+  }
+  .wrap{max-width:1360px;margin:0 auto;padding:0 20px}
+  /* ---------- hero ---------- */
+  .hero{padding:34px 0 18px}
+  .eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:#eadfff;background:rgba(139,107,255,.2);border:1px solid rgba(139,107,255,.55);padding:7px 14px;border-radius:999px}
+  .eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 12px var(--teal);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
+  h1{font-size:clamp(30px,4.4vw,50px);line-height:1.03;margin:15px 0 10px;letter-spacing:-.025em;
+    background:linear-gradient(102deg,#fff 4%,#ffd3e4 32%,#cbb6ff 62%,#8ff5e4 96%);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{max-width:780px;color:var(--muted);font-size:15px;line-height:1.6;margin:0}
+  .notice{margin-top:15px;font-size:12.4px;color:#ffd8a3;background:rgba(255,171,46,.12);
+    border:1px dashed rgba(255,171,46,.55);padding:9px 14px;border-radius:10px;display:inline-block}
+  /* ---------- controls ---------- */
+  .controls{position:sticky;top:0;z-index:40;margin:18px -20px 0;padding:13px 20px;
+    background:rgba(11,7,22,.82);backdrop-filter:blur(14px);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .controls-in{max-width:1360px;margin:0 auto;display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+  .fld{display:flex;flex-direction:column;gap:3px}
+  .fld label{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding-left:3px}
+  select,input[type=search]{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line);
+    border-radius:9px;padding:7px 10px;font-size:12.4px;font-family:inherit;min-width:126px;outline:none;transition:.18s}
+  select:hover,input[type=search]:hover{border-color:rgba(139,107,255,.7)}
+  select:focus,input[type=search]:focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(139,107,255,.22)}
+  select option{background:#1a1330;color:#fff}
+  .spacer{flex:1 1 auto}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{background:transparent;color:var(--muted);border:0;padding:8px 13px;font-size:12.2px;font-family:inherit;cursor:pointer;transition:.18s}
+  .seg button.on{background:linear-gradient(120deg,var(--violet),#b06bff);color:#fff}
+  .btn{background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink);border-radius:9px;
+    padding:8px 14px;font-size:12.2px;font-family:inherit;cursor:pointer;transition:.18s}
+  .btn:hover{background:rgba(255,255,255,.14);border-color:rgba(139,107,255,.6)}
+  .btn.accent{background:linear-gradient(120deg,var(--teal),#3fe0c8);border:0;color:#04120f;font-weight:650}
+  .count{font-size:12.4px;color:var(--muted);white-space:nowrap}
+  .count b{color:#fff;font-size:14px}
+  /* ---------- kpis ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:20px 0 4px}
+  .kpi{position:relative;overflow:hidden;padding:15px 15px 14px;border-radius:16px;border:1px solid var(--line);
+    background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.02));transition:.25s}
+  .kpi:hover{transform:translateY(-2px);border-color:rgba(139,107,255,.55)}
+  .kpi::after{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--c)}
+  .kpi-k{display:block;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .kpi-v{display:block;font-size:29px;font-weight:760;margin:6px 0 2px;color:#fff;font-variant-numeric:tabular-nums}
+  .kpi-d{display:block;font-size:11px;color:var(--muted)}
+  /* ---------- charts ---------- */
+  .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;margin-top:16px}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.018));
+    border:1px solid var(--line);border-radius:18px;padding:17px 17px 15px;min-width:0}
+  .card.wide{grid-column:span 2}
+  .card h3{font-size:12.4px;letter-spacing:.11em;text-transform:uppercase;color:#e6dcff;margin:0 0 3px}
+  .card p.cap{margin:0 0 13px;font-size:11.4px;color:var(--muted)}
+  .bars{display:flex;flex-direction:column;gap:7px;max-height:340px;overflow-y:auto;padding-right:4px}
+  .bars::-webkit-scrollbar{width:6px}
+  .bars::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:9px}
+  .brow{display:grid;grid-template-columns:minmax(104px,42%) 1fr 58px;gap:9px;align-items:center;
+    cursor:pointer;border-radius:7px;padding:2px 3px;transition:.15s}
+  .brow:hover{background:rgba(255,255,255,.055)}
+  .brow.static{cursor:default}
+  .brow.static:hover{background:transparent}
+  .blabel{font-size:12px;color:#ddd3f2;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .btrack{height:9px;border-radius:99px;background:rgba(255,255,255,.075);overflow:hidden}
+  .bfill{height:100%;border-radius:99px;transition:width .55s cubic-bezier(.2,.8,.2,1);min-width:2px}
+  .bval{text-align:right;font-size:12.2px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+  .bval span{display:block;font-size:9.8px;font-weight:500;color:var(--muted)}
+  .donutwrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .donut{width:150px;height:150px;flex:0 0 auto}
+  .donut circle{transition:stroke-dasharray .55s cubic-bezier(.2,.8,.2,1),stroke-dashoffset .55s}
+  .donut text{fill:#fff;font-weight:750}
+  .donut .cap{fill:#a99bc9;font-weight:500}
+  .leg{list-style:none;margin:0;padding:0;flex:1 1 150px;min-width:0}
+  .leg li{display:flex;align-items:center;gap:7px;font-size:11.8px;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.07);cursor:pointer}
+  .leg li:last-child{border-bottom:0}
+  .leg li:hover{color:#fff}
+  .leg b{margin-left:auto;font-variant-numeric:tabular-nums}
+  .leg em{font-style:normal;color:var(--muted);font-size:10.5px;width:34px;text-align:right}
+  .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  /* likert */
+  .lik{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;align-items:end;height:132px;margin-top:6px}
+  .likcell{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;position:relative}
+  .likbars{display:flex;gap:2px;align-items:flex-end;height:100%;justify-content:center}
+  .likb{width:7px;border-radius:4px 4px 2px 2px;min-height:3px;transition:height .5s cubic-bezier(.2,.8,.2,1)}
+  .likn{font-size:9.6px;color:var(--muted);margin-top:4px}
+  .likkey{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:9px;flex-wrap:wrap}
+  .likkey i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:5px}
+  /* table */
+  .tablecard{margin-top:16px}
+  .thead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  .thead h3{margin:0}
+  .tablewrap{overflow:auto;max-height:430px;border:1px solid var(--line);border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:12.2px;min-width:820px}
+  th{position:sticky;top:0;background:#1b1436;text-align:left;padding:10px 11px;font-size:10.4px;
+    letter-spacing:.09em;text-transform:uppercase;color:#c9bce8;cursor:pointer;white-space:nowrap;z-index:2}
+  th:hover{color:#fff}
+  th .ar{color:var(--teal);margin-left:4px}
+  td{padding:9px 11px;border-top:1px solid rgba(255,255,255,.06);color:#e3daf6;white-space:nowrap}
+  tbody tr:hover{background:rgba(139,107,255,.12)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.6px;border:1px solid}
+  .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:11px;font-size:12px;color:var(--muted)}
+  /* tooltip */
+  #tip{position:fixed;pointer-events:none;z-index:99;background:#241a44;border:1px solid rgba(139,107,255,.6);
+    color:#fff;font-size:11.6px;padding:7px 11px;border-radius:9px;opacity:0;transition:opacity .15s;
+    box-shadow:0 10px 28px rgba(0,0,0,.45);max-width:250px}
+  #tip b{color:#8ff5e4}
+  .empty{padding:26px;text-align:center;color:var(--muted);font-size:13px}
+  footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:11.6px;color:var(--muted);line-height:1.7}
+  @media (max-width:1120px){.kpis{grid-template-columns:repeat(3,1fr)}.card.wide{grid-column:span 1}}
+  @media (max-width:640px){
+    body{padding-bottom:36px}.wrap{padding:0 13px}.controls{margin:14px -13px 0;padding:11px 13px}
+    .kpis{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}
+    .brow{grid-template-columns:minmax(88px,44%) 1fr 50px}
+  }
+  @media print{body{background:#fff;color:#111}.controls{display:none}}
+</style>
+</head>
+<body>
+<div id="tip"></div>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow"><i></i>Interactive · click any bar to filter</span>
+    <h1>AI Startup Sathi</h1>
+    <p class="lede">A live view of what women student entrepreneurs from non-STEM disciplines say they need — challenges, guidance access, AI readiness, and the mentoring features they would actually use. Every chart below re-calculates from the filters you set.</p>
+    <div class="notice">⚠ All <b>100 records are synthetic practice data</b> (per the workbook's own Read_Me). Use for interface and product-design prototyping only — never report these as survey findings.</div>
+  </header>
+
+  <section class="controls">
+    <div class="controls-in" id="filters">
+      <div class="fld"><label for="f-field">Study field</label><select id="f-field"></select></div>
+      <div class="fld"><label for="f-edu">Education level</label><select id="f-edu"></select></div>
+      <div class="fld"><label for="f-stage">Stage</label><select id="f-stage"></select></div>
+      <div class="fld"><label for="f-firstgen">First-generation</label><select id="f-firstgen"></select></div>
+      <div class="fld"><label for="f-lang">Language</label><select id="f-lang"></select></div>
+      <div class="fld"><label for="f-willing">Willingness</label><select id="f-willing"></select></div>
+      <div class="spacer"></div>
+      <div class="seg" id="mode">
+        <button data-mode="count" class="on">Count</button>
+        <button data-mode="pct">%</button>
+      </div>
+      <button class="btn" id="reset">Reset</button>
+      <button class="btn accent" id="csv">Download CSV</button>
+      <span class="count" id="count"></span>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="charts">
+    <div class="card wide">
+      <h3>Most urgent challenge</h3>
+      <p class="cap">One answer per respondent — the entry point the mentor should use.</p>
+      <div class="bars" id="c-challenge"></div>
+    </div>
+    <div class="card">
+      <h3>Study field</h3>
+      <p class="cap">Click a slice's label to filter.</p>
+      <div class="donutwrap" id="c-field"></div>
+    </div>
+    <div class="card">
+      <h3>Where they are in the journey</h3>
+      <p class="cap">Entrepreneurial stage, self-reported.</p>
+      <div class="bars" id="c-stage"></div>
+    </div>
+    <div class="card">
+      <h3>Most wanted AI feature</h3>
+      <p class="cap">What the assistant should do first.</p>
+      <div class="bars" id="c-wanted"></div>
+    </div>
+    <div class="card">
+      <h3>Most needed support</h3>
+      <p class="cap">Type of help requested.</p>
+      <div class="bars" id="c-support"></div>
+    </div>
+    <div class="card wide">
+      <h3>Readiness scales — 1 to 5</h3>
+      <p class="cap">Interest, AI confidence and access to guidance, shown as a distribution. Hover a bar for counts.</p>
+      <div id="c-likert"></div>
+      <div class="likkey">
+        <span><i style="background:#ff5d8f"></i>Entrepreneurial interest</span>
+        <span><i style="background:#8b6bff"></i>AI confidence</span>
+        <span><i style="background:#12d6b6"></i>Access to guidance</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Willingness to use the assistant</h3>
+      <p class="cap">Stated intent after a one-line description.</p>
+      <div class="donutwrap" id="c-willing"></div>
+    </div>
+    <div class="card">
+      <h3>Weekly time available</h3>
+      <p class="cap">How long a task the mentor may set.</p>
+      <div class="bars" id="c-time"></div>
+    </div>
+    <div class="card">
+      <h3>Preferred language</h3>
+      <p class="cap">Language the mentoring must mirror.</p>
+      <div class="bars" id="c-lang"></div>
+    </div>
+    <div class="card">
+      <h3>AI tools already in use</h3>
+      <p class="cap">What they arrive already knowing.</p>
+      <div class="bars" id="c-aitool"></div>
+    </div>
+    <div class="card">
+      <h3>Main AI concern</h3>
+      <p class="cap">Objections the product must answer.</p>
+      <div class="bars" id="c-concern"></div>
+    </div>
+    <div class="card wide">
+      <h3>Trust factors</h3>
+      <p class="cap">Multi-select — what makes them believe the assistant. Bars can exceed the respondent count.</p>
+      <div class="bars" id="c-trust"></div>
+    </div>
+    <div class="card wide">
+      <h3>Current sources of guidance</h3>
+      <p class="cap">Multi-select — where advice comes from today; "no regular guidance" is the gap.</p>
+      <div class="bars" id="c-sources"></div>
+    </div>
+    <div class="card">
+      <h3>Expected benefit</h3>
+      <p class="cap">The outcome she is shopping for.</p>
+      <div class="bars" id="c-benefit"></div>
+    </div>
+    <div class="card">
+      <h3>Preferred guidance format</h3>
+      <p class="cap">How the output should be packaged.</p>
+      <div class="bars" id="c-format"></div>
+    </div>
+  </section>
+
+  <section class="card tablecard">
+    <div class="thead">
+      <h3>Respondent explorer</h3>
+      <input type="search" id="q" placeholder="Search any field — e.g. bakery, Hindi, finance…" style="min-width:270px;flex:1 1 270px">
+    </div>
+    <div class="tablewrap">
+      <table id="tbl">
+        <thead><tr id="thr"></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+      <div id="tempty" class="empty" style="display:none">No respondents match these filters.</div>
+    </div>
+    <div class="pager">
+      <span id="pinfo"></span>
+      <button class="btn" id="prev">Prev</button>
+      <button class="btn" id="next">Next</button>
+    </div>
+  </section>
+
+  <footer>
+    Source: <b>AI_Startup_Saathi_Synthetic_Dataset.xlsx</b> · sheet <i>Survey_Data</i>, 100 records, 26 fields.<br>
+    All records are simulated. Distributions are illustrative assumptions created for prototyping, not statistically representative estimates, and not real beneficiary data. Percentages are share of the currently filtered respondents; multi-select questions can sum past 100%.
+  </footer>
+</div>
+
+<script>
+const DATA = [{"id":"ASS001","edu":"Undergraduate","field":"Commerce","year":"First year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Interested, no idea yet","biztype":"Online business/e-commerce","motivation":"Supporting family","challenge":"Finding a suitable business idea","access":"4","sources":"No regular guidance; AI tools; Online videos/social media","support":"Customer and market research","aifreq":"Occasionally","aitool":"Canva AI","aiconf":"1","aiconcern":"Difficult to use","wanted":"Find verified schemes/incubators","format":"Step-by-step questions and answers","lang":"English","time":"1–2 hours","benefit":"Understand target customers","willing":"Definitely yes","trust":"Reliable/verifiable information; Practical examples","additional":"Simple financial templates"},{"id":"ASS002","edu":"Undergraduate","field":"Arts/Humanities","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"3","stage":"Have an idea, not acted","biztype":"Education/skill development","motivation":"Financial independence","challenge":"Finding a suitable business idea","access":"4","sources":"EDC/incubation centre; Family/friends; Faculty/teachers","support":"Pitch preparation","aifreq":"Frequently","aitool":"ChatGPT","aiconf":"1","aiconcern":"No major concern","wanted":"Analyse customer feedback","format":"Templates and worksheets","lang":"English","time":"30 minutes to 1 hour","benefit":"Understand target customers","willing":"Probably yes","trust":"Practical examples; Reliable/verifiable information; Simple language and navigation","additional":"Guidance on government schemes"},{"id":"ASS003","edu":"Postgraduate","field":"Commerce","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Exploring feasibility","biztype":"Handicrafts/local products","motivation":"Financial independence","challenge":"Finding a suitable business idea","access":"2","sources":"No regular guidance; Family/friends; EDC/incubation centre","support":"Funding/scheme guidance","aifreq":"Not familiar","aitool":"None","aiconf":"2","aiconcern":"Privacy/data security","wanted":"Prepare a startup pitch","format":"Templates and worksheets","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Prepare financial plan","willing":"Definitely yes","trust":"Human mentor access; Privacy protection; Practical examples","additional":"Simple financial templates"},{"id":"ASS004","edu":"Postgraduate","field":"Management","year":"Second year","firstgen":"Not sure","fambiz":"No","interest":"5","stage":"Interested, no idea yet","biztype":"Handicrafts/local products","motivation":"Supporting family","challenge":"Accessing finance/funding information","access":"1","sources":"Workshops/seminars; Faculty/teachers; No regular guidance","support":"Funding/scheme guidance","aifreq":"Aware but never used","aitool":"None","aiconf":"2","aiconcern":"Difficult to use","wanted":"Prepare customer surveys/interviews","format":"Short videos/demonstrations","lang":"Hindi and English","time":"1–2 hours","benefit":"Prepare financial plan","willing":"Not sure","trust":"Free or low-cost access; Privacy protection; Simple language and navigation","additional":"Guidance on government schemes"},{"id":"ASS005","edu":"Postgraduate","field":"Banking and Finance","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Exploring feasibility","biztype":"Education/skill development","motivation":"Solving a community problem","challenge":"Balancing studies and responsibilities","access":"1","sources":"EDC/incubation centre; Faculty/teachers","support":"Customer and market research","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"5","aiconcern":"Difficult to use","wanted":"Validate a real customer problem","format":"Short videos/demonstrations","lang":"English","time":"3–4 hours","benefit":"Prepare financial plan","willing":"Definitely yes","trust":"Human mentor access; Privacy protection; Simple language and navigation","additional":"Help speaking to potential customers"},{"id":"ASS006","edu":"Undergraduate","field":"Management","year":"Third year","firstgen":"Not sure","fambiz":"Yes","interest":"3","stage":"Have an idea, not acted","biztype":"Food/bakery","motivation":"Solving a community problem","challenge":"Finding a suitable business idea","access":"2","sources":"AI tools; EDC/incubation centre; Workshops/seminars","support":"Customer and market research","aifreq":"Tried once or twice","aitool":"Canva AI","aiconf":"5","aiconcern":"Incorrect AI information","wanted":"Estimate costs/pricing/break-even","format":"Guided checklist","lang":"English","time":"3–4 hours","benefit":"Confirm customer need","willing":"Definitely yes","trust":"Human mentor access; Simple language and navigation; Privacy protection","additional":"Examples from women-led businesses"},{"id":"ASS007","edu":"Undergraduate","field":"Banking and Finance","year":"First year","firstgen":"Not sure","fambiz":"No","interest":"3","stage":"Exploring feasibility","biztype":"Financial/professional services","motivation":"Financial independence","challenge":"Finding a suitable business idea","access":"3","sources":"Family/friends; Faculty/teachers; EDC/incubation centre","support":"Business idea validation","aifreq":"Tried once or twice","aitool":"ChatGPT","aiconf":"2","aiconcern":"Difficult to use","wanted":"Validate a real customer problem","format":"Step-by-step questions and answers","lang":"Hindi and English","time":"3–4 hours","benefit":"Confirm customer need","willing":"Probably yes","trust":"Reliable/verifiable information; Practical examples; Privacy protection","additional":"Support in Hindi"},{"id":"ASS008","edu":"Research scholar","field":"Commerce","year":"Postgraduate","firstgen":"Not sure","fambiz":"No","interest":"4","stage":"Prepared basic business plan","biztype":"Handicrafts/local products","motivation":"Confidence and leadership","challenge":"Identifying a real customer problem","access":"1","sources":"No regular guidance; Workshops/seminars; Online videos/social media","support":"Business idea validation","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"2","aiconcern":"Do not know effective prompts","wanted":"Track startup progress","format":"Templates and worksheets","lang":"Hindi and English","time":"1–2 hours","benefit":"Confirm customer need","willing":"Probably yes","trust":"Privacy protection; Simple language and navigation; Reliable/verifiable information","additional":"Support in Hindi"},{"id":"ASS009","edu":"Undergraduate","field":"Management","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Digital/creative services","motivation":"Turning passion into business","challenge":"Finding an experienced mentor","access":"1","sources":"EDC/incubation centre; No regular guidance","support":"Funding/scheme guidance","aifreq":"Aware but never used","aitool":"None","aiconf":"4","aiconcern":"Do not know effective prompts","wanted":"Analyse customer feedback","format":"Short videos/demonstrations","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Prepare a startup pitch","willing":"Definitely yes","trust":"Privacy protection; Practical examples","additional":"Support in Hindi"},{"id":"ASS010","edu":"Undergraduate","field":"Arts/Humanities","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Have an idea, not acted","biztype":"Not decided","motivation":"Flexible work","challenge":"Finding a suitable business idea","access":"4","sources":"No regular guidance","support":"Digital marketing","aifreq":"Not familiar","aitool":"None","aiconf":"2","aiconcern":"Do not know effective prompts","wanted":"Market and competitor research","format":"Combination of formats","lang":"Hindi and English","time":"Less than 30 minutes","benefit":"Confirm customer need","willing":"Probably yes","trust":"Free or low-cost access; Privacy protection","additional":"Help speaking to potential customers"},{"id":"ASS011","edu":"Postgraduate","field":"Commerce","year":"Second year","firstgen":"Yes","fambiz":"Yes","interest":"5","stage":"Discussed with potential customers","biztype":"Not decided","motivation":"Supporting family","challenge":"Balancing studies and responsibilities","access":"1","sources":"AI tools; No regular guidance","support":"One-to-one mentoring","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"3","aiconcern":"Incorrect AI information","wanted":"Validate a real customer problem","format":"Combination of formats","lang":"English","time":"1–2 hours","benefit":"Prepare a startup pitch","willing":"Probably yes","trust":"Human mentor access","additional":"Access to a mentor who explains each step"},{"id":"ASS012","edu":"Undergraduate","field":"Arts/Humanities","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Prepared basic business plan","biztype":"Financial/professional services","motivation":"Supporting family","challenge":"Marketing and reaching customers","access":"2","sources":"Workshops/seminars","support":"Business idea validation","aifreq":"Aware but never used","aitool":"None","aiconf":"2","aiconcern":"Cost of paid tools","wanted":"Prepare customer surveys/interviews","format":"Templates and worksheets","lang":"Hindi and English","time":"3–4 hours","benefit":"Prepare a startup pitch","willing":"Definitely yes","trust":"Practical examples; Simple language and navigation; Free or low-cost access","additional":"Help speaking to potential customers"},{"id":"ASS013","edu":"Postgraduate","field":"Commerce","year":"Third year","firstgen":"No","fambiz":"No","interest":"5","stage":"Have an idea, not acted","biztype":"Food/bakery","motivation":"Financial independence","challenge":"Identifying a real customer problem","access":"2","sources":"Family/friends; No regular guidance","support":"One-to-one mentoring","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"4","aiconcern":"Cost of paid tools","wanted":"Prepare a startup pitch","format":"Guided checklist","lang":"Hindi and English","time":"3–4 hours","benefit":"Develop a business model","willing":"Probably yes","trust":"Reliable/verifiable information; Practical examples","additional":"Flexible learning that fits study schedule"},{"id":"ASS014","edu":"Undergraduate","field":"Management","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"3","stage":"Discussed with potential customers","biztype":"Financial/professional services","motivation":"Confidence and leadership","challenge":"Accessing finance/funding information","access":"4","sources":"No regular guidance; EDC/incubation centre; Family/friends","support":"One-to-one mentoring","aifreq":"Not familiar","aitool":"None","aiconf":"2","aiconcern":"No major concern","wanted":"Prepare a startup pitch","format":"Short videos/demonstrations","lang":"Hindi","time":"30 minutes to 1 hour","benefit":"Explore incubation/funding","willing":"Probably yes","trust":"Human mentor access; Free or low-cost access; Practical examples","additional":"Flexible learning that fits study schedule"},{"id":"ASS015","edu":"Postgraduate","field":"Commerce","year":"First year","firstgen":"Yes","fambiz":"No","interest":"3","stage":"Have an idea, not acted","biztype":"Financial/professional services","motivation":"Solving a community problem","challenge":"Estimating costs and pricing","access":"3","sources":"Online videos/social media; No regular guidance","support":"Customer and market research","aifreq":"Tried once or twice","aitool":"Canva AI","aiconf":"2","aiconcern":"Privacy/data security","wanted":"Prepare a startup pitch","format":"Short videos/demonstrations","lang":"Hindi and English","time":"Less than 30 minutes","benefit":"Prepare financial plan","willing":"Probably yes","trust":"Reliable/verifiable information; Simple language and navigation","additional":"Flexible learning that fits study schedule"},{"id":"ASS016","edu":"Undergraduate","field":"Commerce","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Have an idea, not acted","biztype":"Food/bakery","motivation":"Flexible work","challenge":"Identifying a real customer problem","access":"1","sources":"Workshops/seminars","support":"Pitch preparation","aifreq":"Occasionally","aitool":"ChatGPT","aiconf":"2","aiconcern":"No major concern","wanted":"Marketing content/branding","format":"Guided checklist","lang":"English","time":"1–2 hours","benefit":"Prepare financial plan","willing":"Probably yes","trust":"Human mentor access","additional":"Access to a mentor who explains each step"},{"id":"ASS017","edu":"Undergraduate","field":"Banking and Finance","year":"Second year","firstgen":"Yes","fambiz":"Yes","interest":"4","stage":"Exploring feasibility","biztype":"Social enterprise","motivation":"Turning passion into business","challenge":"Finding an experienced mentor","access":"4","sources":"Workshops/seminars","support":"Financial planning and pricing","aifreq":"Occasionally","aitool":"Canva AI","aiconf":"4","aiconcern":"Cost of paid tools","wanted":"Develop a business model","format":"Short videos/demonstrations","lang":"Hindi and English","time":"Less than 30 minutes","benefit":"Understand target customers","willing":"Definitely yes","trust":"Privacy protection; Reliable/verifiable information","additional":"Access to a mentor who explains each step"},{"id":"ASS018","edu":"Undergraduate","field":"Banking and Finance","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Discussed with potential customers","biztype":"Social enterprise","motivation":"Employment generation","challenge":"Estimating costs and pricing","access":"2","sources":"Online videos/social media; Faculty/teachers","support":"Networking with entrepreneurs","aifreq":"Frequently","aitool":"ChatGPT","aiconf":"2","aiconcern":"Do not know effective prompts","wanted":"Analyse customer feedback","format":"Combination of formats","lang":"English","time":"1–2 hours","benefit":"Prepare a startup pitch","willing":"Probably yes","trust":"Human mentor access","additional":"Help speaking to potential customers"},{"id":"ASS019","edu":"Undergraduate","field":"Arts/Humanities","year":"First year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Interested, no idea yet","biztype":"Digital/creative services","motivation":"Financial independence","challenge":"Conducting market research","access":"1","sources":"Online videos/social media; EDC/incubation centre; Workshops/seminars","support":"Business idea validation","aifreq":"Aware but never used","aitool":"None","aiconf":"3","aiconcern":"Do not know effective prompts","wanted":"Prepare customer surveys/interviews","format":"Templates and worksheets","lang":"Hindi and English","time":"3–4 hours","benefit":"Develop a business model","willing":"Not sure","trust":"Free or low-cost access; Reliable/verifiable information","additional":"Guidance on government schemes"},{"id":"ASS020","edu":"Undergraduate","field":"Arts/Humanities","year":"Third year","firstgen":"No","fambiz":"No","interest":"5","stage":"Interested, no idea yet","biztype":"Handicrafts/local products","motivation":"Financial independence","challenge":"Lack of confidence/fear of failure","access":"1","sources":"Online videos/social media","support":"Funding/scheme guidance","aifreq":"Occasionally","aitool":"Microsoft Copilot","aiconf":"1","aiconcern":"Cost of paid tools","wanted":"Validate a real customer problem","format":"Short videos/demonstrations","lang":"Hindi","time":"Less than 30 minutes","benefit":"Prepare a startup pitch","willing":"Not sure","trust":"Privacy protection","additional":"Access to a mentor who explains each step"},{"id":"ASS021","edu":"Undergraduate","field":"Arts/Humanities","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"3","stage":"Discussed with potential customers","biztype":"Education/skill development","motivation":"Confidence and leadership","challenge":"Lack of confidence/fear of failure","access":"3","sources":"Family/friends","support":"Financial planning and pricing","aifreq":"Tried once or twice","aitool":"Canva AI","aiconf":"3","aiconcern":"Difficult to use","wanted":"Validate a real customer problem","format":"Short videos/demonstrations","lang":"Hindi and English","time":"1–2 hours","benefit":"Prepare financial plan","willing":"Definitely yes","trust":"Practical examples; Human mentor access","additional":"Flexible learning that fits study schedule"},{"id":"ASS022","edu":"Postgraduate","field":"Commerce","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Discussed with potential customers","biztype":"Online business/e-commerce","motivation":"Confidence and leadership","challenge":"Understanding schemes and registration","access":"3","sources":"Workshops/seminars","support":"One-to-one mentoring","aifreq":"Occasionally","aitool":"Excel","aiconf":"3","aiconcern":"Difficult to use","wanted":"Analyse customer feedback","format":"Step-by-step questions and answers","lang":"English","time":"30 minutes to 1 hour","benefit":"Develop a business model","willing":"Probably yes","trust":"Free or low-cost access; Privacy protection","additional":"Flexible learning that fits study schedule"},{"id":"ASS023","edu":"Undergraduate","field":"Management","year":"Postgraduate","firstgen":"Yes","fambiz":"Yes","interest":"4","stage":"Interested, no idea yet","biztype":"Food/bakery","motivation":"Flexible work","challenge":"Lack of confidence/fear of failure","access":"3","sources":"No regular guidance; AI tools","support":"One-to-one mentoring","aifreq":"Occasionally","aitool":"Canva AI","aiconf":"3","aiconcern":"Difficult to use","wanted":"Analyse customer feedback","format":"Combination of formats","lang":"Hindi","time":"30 minutes to 1 hour","benefit":"Prepare financial plan","willing":"Definitely yes","trust":"Reliable/verifiable information","additional":"Examples from women-led businesses"},{"id":"ASS024","edu":"Undergraduate","field":"Arts/Humanities","year":"Third year","firstgen":"Yes","fambiz":"Not sure","interest":"3","stage":"Discussed with potential customers","biztype":"Social enterprise","motivation":"Solving a community problem","challenge":"Lack of confidence/fear of failure","access":"3","sources":"EDC/incubation centre; Family/friends","support":"Business idea validation","aifreq":"Aware but never used","aitool":"None","aiconf":"2","aiconcern":"Difficult to use","wanted":"Prepare customer surveys/interviews","format":"Combination of formats","lang":"Hindi","time":"1–2 hours","benefit":"Confirm customer need","willing":"Not sure","trust":"Reliable/verifiable information; Practical examples","additional":"Flexible learning that fits study schedule"},{"id":"ASS025","edu":"Undergraduate","field":"Arts/Humanities","year":"First year","firstgen":"Yes","fambiz":"Yes","interest":"4","stage":"Exploring feasibility","biztype":"Digital/creative services","motivation":"Solving a community problem","challenge":"Identifying a real customer problem","access":"4","sources":"Faculty/teachers","support":"Financial planning and pricing","aifreq":"Frequently","aitool":"None","aiconf":"2","aiconcern":"Privacy/data security","wanted":"Estimate costs/pricing/break-even","format":"Short videos/demonstrations","lang":"Hindi","time":"1–2 hours","benefit":"Explore incubation/funding","willing":"Definitely yes","trust":"Human mentor access; Free or low-cost access; Reliable/verifiable information","additional":"Flexible learning that fits study schedule"},{"id":"ASS026","edu":"Undergraduate","field":"Management","year":"Third year","firstgen":"No","fambiz":"No","interest":"3","stage":"Started a small venture","biztype":"Food/bakery","motivation":"Flexible work","challenge":"Finding a suitable business idea","access":"1","sources":"Workshops/seminars; Online videos/social media; Faculty/teachers","support":"Funding/scheme guidance","aifreq":"Occasionally","aitool":"Canva AI","aiconf":"1","aiconcern":"No major concern","wanted":"Marketing content/branding","format":"Short videos/demonstrations","lang":"Hindi","time":"3–4 hours","benefit":"Understand target customers","willing":"Probably yes","trust":"Simple language and navigation; Free or low-cost access; Practical examples","additional":"Access to a mentor who explains each step"},{"id":"ASS027","edu":"Postgraduate","field":"Management","year":"Third year","firstgen":"Yes","fambiz":"Yes","interest":"3","stage":"Have an idea, not acted","biztype":"Online business/e-commerce","motivation":"Turning passion into business","challenge":"Marketing and reaching customers","access":"3","sources":"AI tools; Family/friends","support":"Business idea validation","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"3","aiconcern":"Do not know effective prompts","wanted":"Market and competitor research","format":"Combination of formats","lang":"Hindi","time":"Less than 30 minutes","benefit":"Prepare a startup pitch","willing":"Probably yes","trust":"Reliable/verifiable information; Simple language and navigation; Human mentor access","additional":"Guidance on government schemes"},{"id":"ASS028","edu":"Undergraduate","field":"Commerce","year":"First year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Have an idea, not acted","biztype":"Handicrafts/local products","motivation":"Flexible work","challenge":"Understanding schemes and registration","access":"2","sources":"Workshops/seminars; AI tools","support":"Business idea validation","aifreq":"Tried once or twice","aitool":"Excel","aiconf":"2","aiconcern":"Incorrect AI information","wanted":"Prepare customer surveys/interviews","format":"Step-by-step questions and answers","lang":"Hindi","time":"3–4 hours","benefit":"Prepare a startup pitch","willing":"Definitely yes","trust":"Human mentor access; Practical examples; Reliable/verifiable information","additional":"Help speaking to potential customers"},{"id":"ASS029","edu":"Undergraduate","field":"Arts/Humanities","year":"First year","firstgen":"Yes","fambiz":"Not sure","interest":"3","stage":"Discussed with potential customers","biztype":"Financial/professional services","motivation":"Supporting family","challenge":"Finding an experienced mentor","access":"3","sources":"Family/friends","support":"Financial planning and pricing","aifreq":"Aware but never used","aitool":"None","aiconf":"4","aiconcern":"Difficult to use","wanted":"Validate a real customer problem","format":"Combination of formats","lang":"English","time":"1–2 hours","benefit":"Confirm customer need","willing":"Not sure","trust":"Practical examples; Free or low-cost access","additional":"Guidance on government schemes"},{"id":"ASS030","edu":"Postgraduate","field":"Banking and Finance","year":"Second year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Prepared basic business plan","biztype":"Handicrafts/local products","motivation":"Confidence and leadership","challenge":"Understanding schemes and registration","access":"4","sources":"Family/friends; Faculty/teachers; Workshops/seminars","support":"Funding/scheme guidance","aifreq":"Occasionally","aitool":"ChatGPT","aiconf":"3","aiconcern":"No major concern","wanted":"Estimate costs/pricing/break-even","format":"Short videos/demonstrations","lang":"English","time":"1–2 hours","benefit":"Prepare financial plan","willing":"Definitely yes","trust":"Human mentor access; Practical examples; Free or low-cost access","additional":"Support in Hindi"},{"id":"ASS031","edu":"Postgraduate","field":"Commerce","year":"Research scholar","firstgen":"Not sure","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Financial/professional services","motivation":"Supporting family","challenge":"Conducting market research","access":"2","sources":"EDC/incubation centre","support":"One-to-one mentoring","aifreq":"Aware but never used","aitool":"None","aiconf":"3","aiconcern":"Difficult to use","wanted":"Prepare a startup pitch","format":"Combination of formats","lang":"Hindi and English","time":"1–2 hours","benefit":"Prepare financial plan","willing":"Probably yes","trust":"Practical examples; Simple language and navigation","additional":"Access to a mentor who explains each step"},{"id":"ASS032","edu":"Research scholar","field":"Arts/Humanities","year":"Postgraduate","firstgen":"No","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Digital/creative services","motivation":"Flexible work","challenge":"Finding an experienced mentor","access":"3","sources":"No regular guidance","support":"Funding/scheme guidance","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"3","aiconcern":"Do not know effective prompts","wanted":"Prepare customer surveys/interviews","format":"Step-by-step questions and answers","lang":"English","time":"1–2 hours","benefit":"Become more confident","willing":"Definitely yes","trust":"Practical examples","additional":"Simple financial templates"},{"id":"ASS033","edu":"Undergraduate","field":"Commerce","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Financial/professional services","motivation":"Turning passion into business","challenge":"Identifying a real customer problem","access":"2","sources":"EDC/incubation centre; Workshops/seminars; Online videos/social media","support":"Financial planning and pricing","aifreq":"Occasionally","aitool":"ChatGPT","aiconf":"3","aiconcern":"Privacy/data security","wanted":"Market and competitor research","format":"Combination of formats","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Prepare financial plan","willing":"Definitely yes","trust":"Privacy protection; Free or low-cost access","additional":"Flexible learning that fits study schedule"},{"id":"ASS034","edu":"Undergraduate","field":"Science","year":"Second year","firstgen":"Yes","fambiz":"Not sure","interest":"4","stage":"Have an idea, not acted","biztype":"Financial/professional services","motivation":"Supporting family","challenge":"Balancing studies and responsibilities","access":"2","sources":"Workshops/seminars; No regular guidance; Faculty/teachers","support":"Networking with entrepreneurs","aifreq":"Occasionally","aitool":"ChatGPT","aiconf":"3","aiconcern":"Cost of paid tools","wanted":"Find verified schemes/incubators","format":"Combination of formats","lang":"Hindi","time":"30 minutes to 1 hour","benefit":"Prepare a startup pitch","willing":"Definitely yes","trust":"Privacy protection","additional":"Help speaking to potential customers"},{"id":"ASS035","edu":"Undergraduate","field":"Commerce","year":"First year","firstgen":"No","fambiz":"Not sure","interest":"4","stage":"Discussed with potential customers","biztype":"Fashion/beauty/lifestyle","motivation":"Solving a community problem","challenge":"Estimating costs and pricing","access":"1","sources":"EDC/incubation centre","support":"Digital marketing","aifreq":"Occasionally","aitool":"Microsoft Copilot","aiconf":"4","aiconcern":"No major concern","wanted":"Analyse customer feedback","format":"Templates and worksheets","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Explore incubation/funding","willing":"Not sure","trust":"Practical examples; Free or low-cost access","additional":"Examples from women-led businesses"},{"id":"ASS036","edu":"Undergraduate","field":"Commerce","year":"Second year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Interested, no idea yet","biztype":"Education/skill development","motivation":"Solving a community problem","challenge":"Marketing and reaching customers","access":"2","sources":"No regular guidance; Family/friends; AI tools","support":"One-to-one mentoring","aifreq":"Occasionally","aitool":"Canva AI","aiconf":"4","aiconcern":"Difficult to use","wanted":"Analyse customer feedback","format":"Short videos/demonstrations","lang":"Hindi and English","time":"1–2 hours","benefit":"Explore incubation/funding","willing":"Definitely yes","trust":"Simple language and navigation; Reliable/verifiable information; Human mentor access","additional":"Support in Hindi"},{"id":"ASS037","edu":"Postgraduate","field":"Commerce","year":"Second year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Sustainable products","motivation":"Confidence and leadership","challenge":"Identifying a real customer problem","access":"3","sources":"AI tools; No regular guidance","support":"Funding/scheme guidance","aifreq":"Not familiar","aitool":"None","aiconf":"1","aiconcern":"No major concern","wanted":"Market and competitor research","format":"Combination of formats","lang":"Hindi","time":"3–4 hours","benefit":"Develop a business model","willing":"Probably yes","trust":"Human mentor access","additional":"Guidance on government schemes"},{"id":"ASS038","edu":"Research scholar","field":"Science","year":"Postgraduate","firstgen":"Yes","fambiz":"Yes","interest":"4","stage":"Have an idea, not acted","biztype":"Food/bakery","motivation":"Flexible work","challenge":"Understanding schemes and registration","access":"1","sources":"Faculty/teachers","support":"Digital marketing","aifreq":"Tried once or twice","aitool":"None","aiconf":"2","aiconcern":"Do not know effective prompts","wanted":"Validate a real customer problem","format":"Templates and worksheets","lang":"Hindi and English","time":"1–2 hours","benefit":"Develop a business model","willing":"Definitely yes","trust":"Free or low-cost access","additional":"Examples from women-led businesses"},{"id":"ASS039","edu":"Undergraduate","field":"Banking and Finance","year":"First year","firstgen":"No","fambiz":"No","interest":"5","stage":"Exploring feasibility","biztype":"Sustainable products","motivation":"Flexible work","challenge":"Finding a suitable business idea","access":"3","sources":"EDC/incubation centre","support":"Customer and market research","aifreq":"Not familiar","aitool":"None","aiconf":"4","aiconcern":"Incorrect AI information","wanted":"Analyse customer feedback","format":"Step-by-step questions and answers","lang":"Hindi and English","time":"1–2 hours","benefit":"Understand target customers","willing":"Probably yes","trust":"Privacy protection; Simple language and navigation","additional":"Support in Hindi"},{"id":"ASS040","edu":"Undergraduate","field":"Arts/Humanities","year":"Third year","firstgen":"Yes","fambiz":"Not sure","interest":"5","stage":"Discussed with potential customers","biztype":"Online business/e-commerce","motivation":"Financial independence","challenge":"Balancing studies and responsibilities","access":"1","sources":"EDC/incubation centre; Faculty/teachers; Workshops/seminars","support":"Customer and market research","aifreq":"Tried once or twice","aitool":"ChatGPT","aiconf":"3","aiconcern":"Difficult to use","wanted":"Develop a business model","format":"Guided checklist","lang":"English","time":"1–2 hours","benefit":"Prepare financial plan","willing":"Probably yes","trust":"Practical examples","additional":"Access to a mentor who explains each step"},{"id":"ASS041","edu":"Postgraduate","field":"Commerce","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Prepared basic business plan","biztype":"Fashion/beauty/lifestyle","motivation":"Supporting family","challenge":"Finding an experienced mentor","access":"4","sources":"No regular guidance","support":"Networking with entrepreneurs","aifreq":"Aware but never used","aitool":"None","aiconf":"2","aiconcern":"Incorrect AI information","wanted":"Find verified schemes/incubators","format":"Step-by-step questions and answers","lang":"Hindi and English","time":"1–2 hours","benefit":"Prepare a startup pitch","willing":"Probably yes","trust":"Privacy protection; Practical examples; Free or low-cost access","additional":"Flexible learning that fits study schedule"},{"id":"ASS042","edu":"Undergraduate","field":"Management","year":"First year","firstgen":"Yes","fambiz":"No","interest":"3","stage":"Prepared basic business plan","biztype":"Social enterprise","motivation":"Solving a community problem","challenge":"Lack of confidence/fear of failure","access":"2","sources":"Family/friends; Faculty/teachers; Workshops/seminars","support":"Financial planning and pricing","aifreq":"Tried once or twice","aitool":"None","aiconf":"2","aiconcern":"Cost of paid tools","wanted":"Prepare a startup pitch","format":"Combination of formats","lang":"English","time":"1–2 hours","benefit":"Become more confident","willing":"Definitely yes","trust":"Practical examples; Free or low-cost access; Reliable/verifiable information","additional":"Help speaking to potential customers"},{"id":"ASS043","edu":"Undergraduate","field":"Commerce","year":"Postgraduate","firstgen":"No","fambiz":"Yes","interest":"4","stage":"Have an idea, not acted","biztype":"Handicrafts/local products","motivation":"Solving a community problem","challenge":"Conducting market research","access":"2","sources":"Family/friends; No regular guidance","support":"Customer and market research","aifreq":"Frequently","aitool":"None","aiconf":"1","aiconcern":"No major concern","wanted":"Estimate costs/pricing/break-even","format":"Combination of formats","lang":"Hindi and English","time":"1–2 hours","benefit":"Confirm customer need","willing":"Definitely yes","trust":"Practical examples; Human mentor access","additional":"Guidance on government schemes"},{"id":"ASS044","edu":"Postgraduate","field":"Commerce","year":"Second year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Online business/e-commerce","motivation":"Solving a community problem","challenge":"Marketing and reaching customers","access":"3","sources":"Workshops/seminars","support":"Business idea validation","aifreq":"Occasionally","aitool":"ChatGPT","aiconf":"3","aiconcern":"Do not know effective prompts","wanted":"Prepare customer surveys/interviews","format":"Step-by-step questions and answers","lang":"Hindi","time":"30 minutes to 1 hour","benefit":"Understand target customers","willing":"Probably yes","trust":"Privacy protection; Free or low-cost access; Reliable/verifiable information","additional":"Simple financial templates"},{"id":"ASS045","edu":"Undergraduate","field":"Commerce","year":"Postgraduate","firstgen":"No","fambiz":"Yes","interest":"4","stage":"Exploring feasibility","biztype":"Not decided","motivation":"Turning passion into business","challenge":"Accessing finance/funding information","access":"2","sources":"Family/friends; Faculty/teachers; Online videos/social media","support":"Pitch preparation","aifreq":"Frequently","aitool":"ChatGPT","aiconf":"3","aiconcern":"Do not know effective prompts","wanted":"Estimate costs/pricing/break-even","format":"Templates and worksheets","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Understand target customers","willing":"Definitely yes","trust":"Reliable/verifiable information","additional":"Guidance on government schemes"},{"id":"ASS046","edu":"Undergraduate","field":"Commerce","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Exploring feasibility","biztype":"Financial/professional services","motivation":"Supporting family","challenge":"Lack of confidence/fear of failure","access":"4","sources":"Online videos/social media; Workshops/seminars; AI tools","support":"Digital marketing","aifreq":"Occasionally","aitool":"Canva AI","aiconf":"2","aiconcern":"Privacy/data security","wanted":"Prepare a startup pitch","format":"Templates and worksheets","lang":"Hindi","time":"1–2 hours","benefit":"Explore incubation/funding","willing":"Probably yes","trust":"Human mentor access","additional":"Access to a mentor who explains each step"},{"id":"ASS047","edu":"Postgraduate","field":"Commerce","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Financial/professional services","motivation":"Turning passion into business","challenge":"Finding a suitable business idea","access":"2","sources":"AI tools; Workshops/seminars","support":"Networking with entrepreneurs","aifreq":"Frequently","aitool":"ChatGPT","aiconf":"1","aiconcern":"Cost of paid tools","wanted":"Validate a real customer problem","format":"Combination of formats","lang":"Hindi","time":"30 minutes to 1 hour","benefit":"Become more confident","willing":"Probably yes","trust":"Human mentor access","additional":"Access to a mentor who explains each step"},{"id":"ASS048","edu":"Undergraduate","field":"Commerce","year":"Second year","firstgen":"Not sure","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Handicrafts/local products","motivation":"Solving a community problem","challenge":"Estimating costs and pricing","access":"2","sources":"Faculty/teachers; No regular guidance; Family/friends","support":"Business idea validation","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"3","aiconcern":"Incorrect AI information","wanted":"Market and competitor research","format":"Guided checklist","lang":"Hindi","time":"1–2 hours","benefit":"Explore incubation/funding","willing":"Not sure","trust":"Reliable/verifiable information; Privacy protection","additional":"Flexible learning that fits study schedule"},{"id":"ASS049","edu":"Undergraduate","field":"Arts/Humanities","year":"Second year","firstgen":"Not sure","fambiz":"Yes","interest":"3","stage":"Have an idea, not acted","biztype":"Sustainable products","motivation":"Confidence and leadership","challenge":"Estimating costs and pricing","access":"3","sources":"AI tools; Faculty/teachers; Online videos/social media","support":"One-to-one mentoring","aifreq":"Aware but never used","aitool":"None","aiconf":"1","aiconcern":"Incorrect AI information","wanted":"Prepare customer surveys/interviews","format":"Combination of formats","lang":"Hindi and English","time":"1–2 hours","benefit":"Develop a business model","willing":"Probably no","trust":"Reliable/verifiable information","additional":"Simple financial templates"},{"id":"ASS050","edu":"Undergraduate","field":"Management","year":"First year","firstgen":"No","fambiz":"Yes","interest":"4","stage":"Exploring feasibility","biztype":"Financial/professional services","motivation":"Flexible work","challenge":"Finding an experienced mentor","access":"3","sources":"No regular guidance","support":"One-to-one mentoring","aifreq":"Aware but never used","aitool":"None","aiconf":"4","aiconcern":"Privacy/data security","wanted":"Market and competitor research","format":"Guided checklist","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Prepare a startup pitch","willing":"Definitely yes","trust":"Simple language and navigation; Free or low-cost access; Human mentor access","additional":"Support in Hindi"},{"id":"ASS051","edu":"Undergraduate","field":"Commerce","year":"Third year","firstgen":"Yes","fambiz":"Not sure","interest":"5","stage":"Discussed with potential customers","biztype":"Online business/e-commerce","motivation":"Turning passion into business","challenge":"Finding an experienced mentor","access":"3","sources":"AI tools; Faculty/teachers","support":"Funding/scheme guidance","aifreq":"Tried once or twice","aitool":"Canva AI","aiconf":"2","aiconcern":"Difficult to use","wanted":"Validate a real customer problem","format":"Step-by-step questions and answers","lang":"Hindi and English","time":"1–2 hours","benefit":"Prepare financial plan","willing":"Not sure","trust":"Simple language and navigation","additional":"Examples from women-led businesses"},{"id":"ASS052","edu":"Undergraduate","field":"Commerce","year":"Third year","firstgen":"Not sure","fambiz":"No","interest":"4","stage":"Started a small venture","biztype":"Education/skill development","motivation":"Financial independence","challenge":"Conducting market research","access":"1","sources":"No regular guidance; EDC/incubation centre","support":"Digital marketing","aifreq":"Tried once or twice","aitool":"ChatGPT","aiconf":"2","aiconcern":"Privacy/data security","wanted":"Estimate costs/pricing/break-even","format":"Combination of formats","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Develop a business model","willing":"Not sure","trust":"Privacy protection; Human mentor access; Reliable/verifiable information","additional":"Examples from women-led businesses"},{"id":"ASS053","edu":"Undergraduate","field":"Arts/Humanities","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"3","stage":"Interested, no idea yet","biztype":"Food/bakery","motivation":"Financial independence","challenge":"Finding a suitable business idea","access":"4","sources":"EDC/incubation centre; AI tools","support":"One-to-one mentoring","aifreq":"Tried once or twice","aitool":"ChatGPT","aiconf":"3","aiconcern":"Difficult to use","wanted":"Validate a real customer problem","format":"Combination of formats","lang":"Hindi and English","time":"1–2 hours","benefit":"Prepare financial plan","willing":"Probably no","trust":"Reliable/verifiable information; Human mentor access; Privacy protection","additional":"Access to a mentor who explains each step"},{"id":"ASS054","edu":"Undergraduate","field":"Arts/Humanities","year":"First year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Fashion/beauty/lifestyle","motivation":"Flexible work","challenge":"Marketing and reaching customers","access":"3","sources":"Online videos/social media; No regular guidance; Workshops/seminars","support":"Financial planning and pricing","aifreq":"Occasionally","aitool":"Microsoft Copilot","aiconf":"1","aiconcern":"Cost of paid tools","wanted":"Validate a real customer problem","format":"Short videos/demonstrations","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Confirm customer need","willing":"Definitely yes","trust":"Free or low-cost access","additional":"Support in Hindi"},{"id":"ASS055","edu":"Postgraduate","field":"Commerce","year":"First year","firstgen":"Yes","fambiz":"No","interest":"3","stage":"Started a small venture","biztype":"Social enterprise","motivation":"Employment generation","challenge":"Finding an experienced mentor","access":"2","sources":"Family/friends; EDC/incubation centre","support":"One-to-one mentoring","aifreq":"Occasionally","aitool":"Canva AI","aiconf":"4","aiconcern":"Privacy/data security","wanted":"Prepare a startup pitch","format":"Templates and worksheets","lang":"English","time":"1–2 hours","benefit":"Confirm customer need","willing":"Probably yes","trust":"Privacy protection","additional":"Simple financial templates"},{"id":"ASS056","edu":"Postgraduate","field":"Banking and Finance","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"3","stage":"Have an idea, not acted","biztype":"Financial/professional services","motivation":"Employment generation","challenge":"Finding a suitable business idea","access":"2","sources":"Faculty/teachers","support":"Funding/scheme guidance","aifreq":"Tried once or twice","aitool":"Canva AI","aiconf":"3","aiconcern":"Privacy/data security","wanted":"Develop a business model","format":"Short videos/demonstrations","lang":"Hindi and English","time":"Less than 30 minutes","benefit":"Prepare a startup pitch","willing":"Probably yes","trust":"Reliable/verifiable information; Simple language and navigation","additional":"Access to a mentor who explains each step"},{"id":"ASS057","edu":"Postgraduate","field":"Management","year":"Third year","firstgen":"No","fambiz":"No","interest":"5","stage":"Have an idea, not acted","biztype":"Financial/professional services","motivation":"Supporting family","challenge":"Conducting market research","access":"4","sources":"Faculty/teachers","support":"Funding/scheme guidance","aifreq":"Tried once or twice","aitool":"ChatGPT","aiconf":"2","aiconcern":"Privacy/data security","wanted":"Analyse customer feedback","format":"Templates and worksheets","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Prepare financial plan","willing":"Probably no","trust":"Practical examples; Human mentor access","additional":"Help speaking to potential customers"},{"id":"ASS058","edu":"Research scholar","field":"Arts/Humanities","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Interested, no idea yet","biztype":"Food/bakery","motivation":"Solving a community problem","challenge":"Identifying a real customer problem","access":"4","sources":"No regular guidance","support":"Funding/scheme guidance","aifreq":"Aware but never used","aitool":"None","aiconf":"5","aiconcern":"Cost of paid tools","wanted":"Prepare customer surveys/interviews","format":"Guided checklist","lang":"Hindi and English","time":"3–4 hours","benefit":"Prepare a startup pitch","willing":"Definitely yes","trust":"Reliable/verifiable information; Free or low-cost access","additional":"Guidance on government schemes"},{"id":"ASS059","edu":"Undergraduate","field":"Arts/Humanities","year":"Postgraduate","firstgen":"Yes","fambiz":"Yes","interest":"4","stage":"Prepared basic business plan","biztype":"Not decided","motivation":"Flexible work","challenge":"Finding an experienced mentor","access":"5","sources":"Online videos/social media; No regular guidance","support":"Financial planning and pricing","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"3","aiconcern":"Incorrect AI information","wanted":"Find verified schemes/incubators","format":"Templates and worksheets","lang":"Hindi","time":"1–2 hours","benefit":"Confirm customer need","willing":"Probably yes","trust":"Reliable/verifiable information","additional":"Guidance on government schemes"},{"id":"ASS060","edu":"Undergraduate","field":"Science","year":"Second year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Financial/professional services","motivation":"Financial independence","challenge":"Lack of confidence/fear of failure","access":"2","sources":"EDC/incubation centre; AI tools; No regular guidance","support":"Business idea validation","aifreq":"Occasionally","aitool":"None","aiconf":"1","aiconcern":"Difficult to use","wanted":"Market and competitor research","format":"Short videos/demonstrations","lang":"English","time":"1–2 hours","benefit":"Prepare a startup pitch","willing":"Definitely yes","trust":"Practical examples","additional":"Examples from women-led businesses"},{"id":"ASS061","edu":"Undergraduate","field":"Commerce","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Have an idea, not acted","biztype":"Handicrafts/local products","motivation":"Flexible work","challenge":"Finding an experienced mentor","access":"3","sources":"Online videos/social media","support":"One-to-one mentoring","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"3","aiconcern":"Privacy/data security","wanted":"Analyse customer feedback","format":"Step-by-step questions and answers","lang":"English","time":"30 minutes to 1 hour","benefit":"Explore incubation/funding","willing":"Definitely yes","trust":"Simple language and navigation; Free or low-cost access","additional":"Guidance on government schemes"},{"id":"ASS062","edu":"Undergraduate","field":"Science","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"3","stage":"Have an idea, not acted","biztype":"Not decided","motivation":"Employment generation","challenge":"Identifying a real customer problem","access":"4","sources":"Workshops/seminars","support":"Business idea validation","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"4","aiconcern":"No major concern","wanted":"Develop a business model","format":"Combination of formats","lang":"Hindi and English","time":"Less than 30 minutes","benefit":"Understand target customers","willing":"Definitely yes","trust":"Simple language and navigation","additional":"Flexible learning that fits study schedule"},{"id":"ASS063","edu":"Undergraduate","field":"Commerce","year":"Second year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Have an idea, not acted","biztype":"Handicrafts/local products","motivation":"Financial independence","challenge":"Finding an experienced mentor","access":"2","sources":"AI tools","support":"Financial planning and pricing","aifreq":"Aware but never used","aitool":"None","aiconf":"1","aiconcern":"Privacy/data security","wanted":"Prepare customer surveys/interviews","format":"Guided checklist","lang":"Hindi and English","time":"1–2 hours","benefit":"Prepare a startup pitch","willing":"Probably yes","trust":"Reliable/verifiable information; Simple language and navigation; Practical examples","additional":"Simple financial templates"},{"id":"ASS064","edu":"Undergraduate","field":"Commerce","year":"Second year","firstgen":"No","fambiz":"No","interest":"3","stage":"Have an idea, not acted","biztype":"Handicrafts/local products","motivation":"Flexible work","challenge":"Lack of confidence/fear of failure","access":"3","sources":"EDC/incubation centre; Family/friends; AI tools","support":"Customer and market research","aifreq":"Aware but never used","aitool":"None","aiconf":"3","aiconcern":"Privacy/data security","wanted":"Estimate costs/pricing/break-even","format":"Combination of formats","lang":"Hindi","time":"1–2 hours","benefit":"Prepare financial plan","willing":"Probably yes","trust":"Free or low-cost access; Human mentor access; Reliable/verifiable information","additional":"Simple financial templates"},{"id":"ASS065","edu":"Undergraduate","field":"Science","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Started a small venture","biztype":"Digital/creative services","motivation":"Employment generation","challenge":"Finding an experienced mentor","access":"3","sources":"Online videos/social media; EDC/incubation centre; AI tools","support":"Financial planning and pricing","aifreq":"Aware but never used","aitool":"None","aiconf":"1","aiconcern":"Difficult to use","wanted":"Prepare a startup pitch","format":"Step-by-step questions and answers","lang":"Hindi","time":"Less than 30 minutes","benefit":"Explore incubation/funding","willing":"Definitely yes","trust":"Human mentor access","additional":"Simple financial templates"},{"id":"ASS066","edu":"Undergraduate","field":"Commerce","year":"First year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Discussed with potential customers","biztype":"Financial/professional services","motivation":"Turning passion into business","challenge":"Conducting market research","access":"4","sources":"EDC/incubation centre; Online videos/social media","support":"Networking with entrepreneurs","aifreq":"Aware but never used","aitool":"None","aiconf":"3","aiconcern":"Privacy/data security","wanted":"Analyse customer feedback","format":"Short videos/demonstrations","lang":"Hindi","time":"1–2 hours","benefit":"Become more confident","willing":"Probably yes","trust":"Simple language and navigation","additional":"Help speaking to potential customers"},{"id":"ASS067","edu":"Undergraduate","field":"Management","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Started a small venture","biztype":"Food/bakery","motivation":"Flexible work","challenge":"Understanding schemes and registration","access":"3","sources":"Online videos/social media; Workshops/seminars; Family/friends","support":"Networking with entrepreneurs","aifreq":"Aware but never used","aitool":"None","aiconf":"3","aiconcern":"Cost of paid tools","wanted":"Prepare customer surveys/interviews","format":"Guided checklist","lang":"Hindi","time":"30 minutes to 1 hour","benefit":"Prepare financial plan","willing":"Definitely yes","trust":"Simple language and navigation; Practical examples","additional":"Examples from women-led businesses"},{"id":"ASS068","edu":"Undergraduate","field":"Commerce","year":"First year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Exploring feasibility","biztype":"Handicrafts/local products","motivation":"Flexible work","challenge":"Finding a suitable business idea","access":"1","sources":"Faculty/teachers","support":"Networking with entrepreneurs","aifreq":"Occasionally","aitool":"Canva AI","aiconf":"4","aiconcern":"No major concern","wanted":"Validate a real customer problem","format":"Short videos/demonstrations","lang":"English","time":"1–2 hours","benefit":"Become more confident","willing":"Probably yes","trust":"Free or low-cost access; Practical examples","additional":"Flexible learning that fits study schedule"},{"id":"ASS069","edu":"Postgraduate","field":"Commerce","year":"Postgraduate","firstgen":"Not sure","fambiz":"Not sure","interest":"5","stage":"Interested, no idea yet","biztype":"Fashion/beauty/lifestyle","motivation":"Turning passion into business","challenge":"Finding an experienced mentor","access":"4","sources":"Workshops/seminars; Family/friends; Faculty/teachers","support":"Business idea validation","aifreq":"Tried once or twice","aitool":"Canva AI","aiconf":"2","aiconcern":"Difficult to use","wanted":"Validate a real customer problem","format":"Combination of formats","lang":"Hindi and English","time":"3–4 hours","benefit":"Prepare financial plan","willing":"Probably yes","trust":"Privacy protection","additional":"Guidance on government schemes"},{"id":"ASS070","edu":"Undergraduate","field":"Arts/Humanities","year":"First year","firstgen":"Yes","fambiz":"No","interest":"3","stage":"Interested, no idea yet","biztype":"Social enterprise","motivation":"Employment generation","challenge":"Identifying a real customer problem","access":"3","sources":"Family/friends; Faculty/teachers; Online videos/social media","support":"Funding/scheme guidance","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"4","aiconcern":"Do not know effective prompts","wanted":"Validate a real customer problem","format":"Guided checklist","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Develop a business model","willing":"Probably yes","trust":"Free or low-cost access; Privacy protection","additional":"Examples from women-led businesses"},{"id":"ASS071","edu":"Postgraduate","field":"Arts/Humanities","year":"Second year","firstgen":"Yes","fambiz":"Yes","interest":"4","stage":"Discussed with potential customers","biztype":"Not decided","motivation":"Solving a community problem","challenge":"Estimating costs and pricing","access":"2","sources":"EDC/incubation centre; Workshops/seminars; No regular guidance","support":"One-to-one mentoring","aifreq":"Frequently","aitool":"Microsoft Copilot","aiconf":"3","aiconcern":"Privacy/data security","wanted":"Track startup progress","format":"Guided checklist","lang":"Hindi","time":"3–4 hours","benefit":"Prepare a startup pitch","willing":"Probably yes","trust":"Simple language and navigation","additional":"Flexible learning that fits study schedule"},{"id":"ASS072","edu":"Postgraduate","field":"Commerce","year":"Third year","firstgen":"Yes","fambiz":"Yes","interest":"5","stage":"Discussed with potential customers","biztype":"Social enterprise","motivation":"Turning passion into business","challenge":"Accessing finance/funding information","access":"1","sources":"EDC/incubation centre; No regular guidance; AI tools","support":"One-to-one mentoring","aifreq":"Tried once or twice","aitool":"ChatGPT","aiconf":"4","aiconcern":"No major concern","wanted":"Develop a business model","format":"Step-by-step questions and answers","lang":"Hindi and English","time":"1–2 hours","benefit":"Prepare financial plan","willing":"Probably yes","trust":"Free or low-cost access; Reliable/verifiable information; Human mentor access","additional":"Help speaking to potential customers"},{"id":"ASS073","edu":"Research scholar","field":"Management","year":"Second year","firstgen":"Yes","fambiz":"Yes","interest":"4","stage":"Have an idea, not acted","biztype":"Education/skill development","motivation":"Flexible work","challenge":"Identifying a real customer problem","access":"1","sources":"No regular guidance; Online videos/social media; Family/friends","support":"Networking with entrepreneurs","aifreq":"Tried once or twice","aitool":"Canva AI","aiconf":"4","aiconcern":"Privacy/data security","wanted":"Prepare a startup pitch","format":"Combination of formats","lang":"Hindi and English","time":"1–2 hours","benefit":"Become more confident","willing":"Probably yes","trust":"Free or low-cost access; Reliable/verifiable information; Simple language and navigation","additional":"Support in Hindi"},{"id":"ASS074","edu":"Postgraduate","field":"Management","year":"Second year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Interested, no idea yet","biztype":"Handicrafts/local products","motivation":"Supporting family","challenge":"Understanding schemes and registration","access":"5","sources":"No regular guidance","support":"Digital marketing","aifreq":"Aware but never used","aitool":"None","aiconf":"3","aiconcern":"Incorrect AI information","wanted":"Market and competitor research","format":"Short videos/demonstrations","lang":"English","time":"3–4 hours","benefit":"Develop a business model","willing":"Definitely yes","trust":"Reliable/verifiable information; Human mentor access; Practical examples","additional":"Help speaking to potential customers"},{"id":"ASS075","edu":"Undergraduate","field":"Banking and Finance","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Exploring feasibility","biztype":"Sustainable products","motivation":"Employment generation","challenge":"Finding an experienced mentor","access":"1","sources":"Family/friends","support":"Pitch preparation","aifreq":"Aware but never used","aitool":"None","aiconf":"5","aiconcern":"No major concern","wanted":"Develop a business model","format":"Templates and worksheets","lang":"Hindi and English","time":"1–2 hours","benefit":"Become more confident","willing":"Probably yes","trust":"Practical examples","additional":"Flexible learning that fits study schedule"},{"id":"ASS076","edu":"Undergraduate","field":"Commerce","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Interested, no idea yet","biztype":"Food/bakery","motivation":"Confidence and leadership","challenge":"Conducting market research","access":"3","sources":"Workshops/seminars","support":"One-to-one mentoring","aifreq":"Tried once or twice","aitool":"ChatGPT","aiconf":"2","aiconcern":"Incorrect AI information","wanted":"Analyse customer feedback","format":"Templates and worksheets","lang":"Hindi and English","time":"1–2 hours","benefit":"Develop a business model","willing":"Definitely yes","trust":"Human mentor access","additional":"Examples from women-led businesses"},{"id":"ASS077","edu":"Postgraduate","field":"Arts/Humanities","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Discussed with potential customers","biztype":"Social enterprise","motivation":"Solving a community problem","challenge":"Identifying a real customer problem","access":"4","sources":"EDC/incubation centre","support":"Networking with entrepreneurs","aifreq":"Occasionally","aitool":"Canva AI","aiconf":"2","aiconcern":"No major concern","wanted":"Validate a real customer problem","format":"Combination of formats","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Become more confident","willing":"Definitely yes","trust":"Privacy protection","additional":"Simple financial templates"},{"id":"ASS078","edu":"Postgraduate","field":"Arts/Humanities","year":"Second year","firstgen":"Yes","fambiz":"Yes","interest":"5","stage":"Exploring feasibility","biztype":"Fashion/beauty/lifestyle","motivation":"Financial independence","challenge":"Finding an experienced mentor","access":"2","sources":"No regular guidance","support":"Business idea validation","aifreq":"Occasionally","aitool":"ChatGPT","aiconf":"4","aiconcern":"Do not know effective prompts","wanted":"Track startup progress","format":"Templates and worksheets","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Understand target customers","willing":"Definitely yes","trust":"Human mentor access","additional":"Guidance on government schemes"},{"id":"ASS079","edu":"Undergraduate","field":"Commerce","year":"Third year","firstgen":"Not sure","fambiz":"Yes","interest":"5","stage":"Have an idea, not acted","biztype":"Social enterprise","motivation":"Confidence and leadership","challenge":"Marketing and reaching customers","access":"2","sources":"AI tools","support":"Business idea validation","aifreq":"Tried once or twice","aitool":"Canva AI","aiconf":"3","aiconcern":"No major concern","wanted":"Track startup progress","format":"Short videos/demonstrations","lang":"Hindi","time":"1–2 hours","benefit":"Prepare a startup pitch","willing":"Definitely yes","trust":"Simple language and navigation; Reliable/verifiable information; Practical examples","additional":"Guidance on government schemes"},{"id":"ASS080","edu":"Undergraduate","field":"Management","year":"Second year","firstgen":"Yes","fambiz":"Not sure","interest":"4","stage":"Exploring feasibility","biztype":"Online business/e-commerce","motivation":"Employment generation","challenge":"Estimating costs and pricing","access":"1","sources":"Online videos/social media; EDC/incubation centre; Faculty/teachers","support":"Networking with entrepreneurs","aifreq":"Tried once or twice","aitool":"ChatGPT","aiconf":"3","aiconcern":"Difficult to use","wanted":"Prepare customer surveys/interviews","format":"Short videos/demonstrations","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Prepare a startup pitch","willing":"Definitely yes","trust":"Human mentor access; Privacy protection","additional":"Help speaking to potential customers"},{"id":"ASS081","edu":"Undergraduate","field":"Management","year":"Third year","firstgen":"No","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Online business/e-commerce","motivation":"Employment generation","challenge":"Balancing studies and responsibilities","access":"1","sources":"Workshops/seminars; Family/friends; AI tools","support":"Networking with entrepreneurs","aifreq":"Occasionally","aitool":"None","aiconf":"2","aiconcern":"No major concern","wanted":"Prepare a startup pitch","format":"Combination of formats","lang":"Hindi and English","time":"3–4 hours","benefit":"Become more confident","willing":"Probably yes","trust":"Reliable/verifiable information; Practical examples","additional":"Flexible learning that fits study schedule"},{"id":"ASS082","edu":"Postgraduate","field":"Arts/Humanities","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"2","stage":"Exploring feasibility","biztype":"Digital/creative services","motivation":"Turning passion into business","challenge":"Estimating costs and pricing","access":"2","sources":"No regular guidance; AI tools","support":"Customer and market research","aifreq":"Occasionally","aitool":"None","aiconf":"1","aiconcern":"Cost of paid tools","wanted":"Validate a real customer problem","format":"Combination of formats","lang":"Hindi","time":"1–2 hours","benefit":"Explore incubation/funding","willing":"Definitely yes","trust":"Simple language and navigation; Reliable/verifiable information","additional":"Simple financial templates"},{"id":"ASS083","edu":"Undergraduate","field":"Commerce","year":"Postgraduate","firstgen":"No","fambiz":"No","interest":"2","stage":"Started a small venture","biztype":"Financial/professional services","motivation":"Flexible work","challenge":"Conducting market research","access":"2","sources":"Workshops/seminars","support":"Financial planning and pricing","aifreq":"Aware but never used","aitool":"None","aiconf":"5","aiconcern":"Cost of paid tools","wanted":"Market and competitor research","format":"Step-by-step questions and answers","lang":"Hindi and English","time":"1–2 hours","benefit":"Become more confident","willing":"Probably yes","trust":"Free or low-cost access; Reliable/verifiable information","additional":"Access to a mentor who explains each step"},{"id":"ASS084","edu":"Undergraduate","field":"Commerce","year":"Third year","firstgen":"Not sure","fambiz":"No","interest":"4","stage":"Exploring feasibility","biztype":"Sustainable products","motivation":"Confidence and leadership","challenge":"Marketing and reaching customers","access":"3","sources":"Family/friends","support":"One-to-one mentoring","aifreq":"Occasionally","aitool":"Microsoft Copilot","aiconf":"3","aiconcern":"Cost of paid tools","wanted":"Market and competitor research","format":"Templates and worksheets","lang":"English","time":"30 minutes to 1 hour","benefit":"Prepare financial plan","willing":"Probably yes","trust":"Simple language and navigation","additional":"Help speaking to potential customers"},{"id":"ASS085","edu":"Postgraduate","field":"Management","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Interested, no idea yet","biztype":"Education/skill development","motivation":"Financial independence","challenge":"Identifying a real customer problem","access":"2","sources":"Family/friends; AI tools","support":"One-to-one mentoring","aifreq":"Occasionally","aitool":"Microsoft Copilot","aiconf":"4","aiconcern":"No major concern","wanted":"Develop a business model","format":"Templates and worksheets","lang":"English","time":"1–2 hours","benefit":"Become more confident","willing":"Definitely yes","trust":"Practical examples; Simple language and navigation; Human mentor access","additional":"Simple financial templates"},{"id":"ASS086","edu":"Undergraduate","field":"Arts/Humanities","year":"Second year","firstgen":"Not sure","fambiz":"Yes","interest":"4","stage":"Started a small venture","biztype":"Digital/creative services","motivation":"Flexible work","challenge":"Finding a suitable business idea","access":"3","sources":"EDC/incubation centre; No regular guidance; AI tools","support":"Business idea validation","aifreq":"Aware but never used","aitool":"None","aiconf":"2","aiconcern":"Cost of paid tools","wanted":"Track startup progress","format":"Guided checklist","lang":"Hindi","time":"1–2 hours","benefit":"Confirm customer need","willing":"Not sure","trust":"Practical examples; Human mentor access","additional":"Access to a mentor who explains each step"},{"id":"ASS087","edu":"Undergraduate","field":"Banking and Finance","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Online business/e-commerce","motivation":"Confidence and leadership","challenge":"Identifying a real customer problem","access":"3","sources":"Workshops/seminars; AI tools; No regular guidance","support":"Financial planning and pricing","aifreq":"Tried once or twice","aitool":"ChatGPT","aiconf":"3","aiconcern":"Incorrect AI information","wanted":"Marketing content/branding","format":"Short videos/demonstrations","lang":"Hindi and English","time":"1–2 hours","benefit":"Confirm customer need","willing":"Probably no","trust":"Practical examples; Human mentor access; Free or low-cost access","additional":"Support in Hindi"},{"id":"ASS088","edu":"Undergraduate","field":"Arts/Humanities","year":"Third year","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Interested, no idea yet","biztype":"Fashion/beauty/lifestyle","motivation":"Financial independence","challenge":"Finding a suitable business idea","access":"3","sources":"Family/friends","support":"One-to-one mentoring","aifreq":"Tried once or twice","aitool":"ChatGPT","aiconf":"3","aiconcern":"No major concern","wanted":"Validate a real customer problem","format":"Combination of formats","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Prepare financial plan","willing":"Definitely yes","trust":"Free or low-cost access; Human mentor access","additional":"Access to a mentor who explains each step"},{"id":"ASS089","edu":"Postgraduate","field":"Banking and Finance","year":"Postgraduate","firstgen":"No","fambiz":"No","interest":"2","stage":"Exploring feasibility","biztype":"Digital/creative services","motivation":"Solving a community problem","challenge":"Identifying a real customer problem","access":"2","sources":"Online videos/social media; EDC/incubation centre","support":"Digital marketing","aifreq":"Frequently","aitool":"Canva AI","aiconf":"1","aiconcern":"Difficult to use","wanted":"Prepare customer surveys/interviews","format":"Short videos/demonstrations","lang":"Hindi and English","time":"1–2 hours","benefit":"Explore incubation/funding","willing":"Definitely yes","trust":"Human mentor access; Reliable/verifiable information","additional":"Flexible learning that fits study schedule"},{"id":"ASS090","edu":"Undergraduate","field":"Commerce","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Discussed with potential customers","biztype":"Financial/professional services","motivation":"Flexible work","challenge":"Marketing and reaching customers","access":"2","sources":"Online videos/social media; AI tools; Faculty/teachers","support":"Customer and market research","aifreq":"Frequently","aitool":"Microsoft Copilot","aiconf":"2","aiconcern":"No major concern","wanted":"Estimate costs/pricing/break-even","format":"Combination of formats","lang":"Hindi","time":"30 minutes to 1 hour","benefit":"Become more confident","willing":"Definitely yes","trust":"Free or low-cost access","additional":"Access to a mentor who explains each step"},{"id":"ASS091","edu":"Undergraduate","field":"Arts/Humanities","year":"Third year","firstgen":"Yes","fambiz":"Not sure","interest":"3","stage":"Have an idea, not acted","biztype":"Digital/creative services","motivation":"Turning passion into business","challenge":"Estimating costs and pricing","access":"2","sources":"EDC/incubation centre","support":"Customer and market research","aifreq":"Tried once or twice","aitool":"ChatGPT","aiconf":"2","aiconcern":"Privacy/data security","wanted":"Validate a real customer problem","format":"Guided checklist","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Prepare a startup pitch","willing":"Not sure","trust":"Practical examples; Human mentor access; Privacy protection","additional":"Flexible learning that fits study schedule"},{"id":"ASS092","edu":"Undergraduate","field":"Commerce","year":"Second year","firstgen":"Yes","fambiz":"No","interest":"5","stage":"Prepared basic business plan","biztype":"Sustainable products","motivation":"Turning passion into business","challenge":"Accessing finance/funding information","access":"2","sources":"AI tools","support":"Business idea validation","aifreq":"Occasionally","aitool":"Microsoft Copilot","aiconf":"2","aiconcern":"Cost of paid tools","wanted":"Find verified schemes/incubators","format":"Guided checklist","lang":"English","time":"Less than 30 minutes","benefit":"Prepare a startup pitch","willing":"Probably yes","trust":"Reliable/verifiable information; Simple language and navigation","additional":"Simple financial templates"},{"id":"ASS093","edu":"Undergraduate","field":"Arts/Humanities","year":"Third year","firstgen":"Not sure","fambiz":"No","interest":"4","stage":"Exploring feasibility","biztype":"Sustainable products","motivation":"Flexible work","challenge":"Conducting market research","access":"5","sources":"AI tools","support":"Business idea validation","aifreq":"Aware but never used","aitool":"None","aiconf":"3","aiconcern":"Do not know effective prompts","wanted":"Prepare customer surveys/interviews","format":"Step-by-step questions and answers","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Prepare financial plan","willing":"Definitely yes","trust":"Free or low-cost access; Practical examples; Privacy protection","additional":"Support in Hindi"},{"id":"ASS094","edu":"Postgraduate","field":"Arts/Humanities","year":"First year","firstgen":"Yes","fambiz":"Yes","interest":"4","stage":"Prepared basic business plan","biztype":"Fashion/beauty/lifestyle","motivation":"Supporting family","challenge":"Marketing and reaching customers","access":"1","sources":"Online videos/social media; Workshops/seminars; EDC/incubation centre","support":"Financial planning and pricing","aifreq":"Occasionally","aitool":"Canva AI","aiconf":"2","aiconcern":"Do not know effective prompts","wanted":"Analyse customer feedback","format":"Templates and worksheets","lang":"Hindi","time":"3–4 hours","benefit":"Confirm customer need","willing":"Probably yes","trust":"Practical examples; Free or low-cost access","additional":"Guidance on government schemes"},{"id":"ASS095","edu":"Postgraduate","field":"Banking and Finance","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"3","stage":"Exploring feasibility","biztype":"Not decided","motivation":"Employment generation","challenge":"Balancing studies and responsibilities","access":"5","sources":"Family/friends; Workshops/seminars","support":"Digital marketing","aifreq":"Aware but never used","aitool":"None","aiconf":"3","aiconcern":"Privacy/data security","wanted":"Estimate costs/pricing/break-even","format":"Templates and worksheets","lang":"Hindi and English","time":"30 minutes to 1 hour","benefit":"Become more confident","willing":"Definitely yes","trust":"Practical examples","additional":"Examples from women-led businesses"},{"id":"ASS096","edu":"Undergraduate","field":"Arts/Humanities","year":"First year","firstgen":"Yes","fambiz":"Not sure","interest":"5","stage":"Interested, no idea yet","biztype":"Food/bakery","motivation":"Flexible work","challenge":"Balancing studies and responsibilities","access":"2","sources":"Faculty/teachers; Family/friends","support":"Funding/scheme guidance","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"3","aiconcern":"Difficult to use","wanted":"Validate a real customer problem","format":"Short videos/demonstrations","lang":"Hindi","time":"1–2 hours","benefit":"Prepare financial plan","willing":"Definitely yes","trust":"Reliable/verifiable information","additional":"Help speaking to potential customers"},{"id":"ASS097","edu":"Postgraduate","field":"Management","year":"Second year","firstgen":"Yes","fambiz":"Yes","interest":"4","stage":"Exploring feasibility","biztype":"Social enterprise","motivation":"Financial independence","challenge":"Accessing finance/funding information","access":"1","sources":"Family/friends; EDC/incubation centre","support":"One-to-one mentoring","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"4","aiconcern":"Cost of paid tools","wanted":"Prepare a startup pitch","format":"Short videos/demonstrations","lang":"Hindi","time":"Less than 30 minutes","benefit":"Prepare financial plan","willing":"Probably yes","trust":"Human mentor access","additional":"Simple financial templates"},{"id":"ASS098","edu":"Undergraduate","field":"Arts/Humanities","year":"Second year","firstgen":"Yes","fambiz":"No","interest":"3","stage":"Discussed with potential customers","biztype":"Sustainable products","motivation":"Supporting family","challenge":"Lack of confidence/fear of failure","access":"4","sources":"Faculty/teachers; EDC/incubation centre; AI tools","support":"Financial planning and pricing","aifreq":"Tried once or twice","aitool":"ChatGPT","aiconf":"1","aiconcern":"Cost of paid tools","wanted":"Prepare customer surveys/interviews","format":"Combination of formats","lang":"Hindi and English","time":"1–2 hours","benefit":"Explore incubation/funding","willing":"Definitely yes","trust":"Privacy protection; Simple language and navigation; Human mentor access","additional":"Simple financial templates"},{"id":"ASS099","edu":"Research scholar","field":"Science","year":"Postgraduate","firstgen":"Yes","fambiz":"Yes","interest":"4","stage":"Prepared basic business plan","biztype":"Social enterprise","motivation":"Turning passion into business","challenge":"Lack of confidence/fear of failure","access":"3","sources":"AI tools; No regular guidance","support":"Business idea validation","aifreq":"Tried once or twice","aitool":"Microsoft Copilot","aiconf":"3","aiconcern":"Privacy/data security","wanted":"Track startup progress","format":"Step-by-step questions and answers","lang":"Hindi","time":"Less than 30 minutes","benefit":"Develop a business model","willing":"Not sure","trust":"Privacy protection; Free or low-cost access","additional":"Flexible learning that fits study schedule"},{"id":"ASS100","edu":"Undergraduate","field":"Commerce","year":"Postgraduate","firstgen":"Yes","fambiz":"No","interest":"4","stage":"Have an idea, not acted","biztype":"Fashion/beauty/lifestyle","motivation":"Flexible work","challenge":"Estimating costs and pricing","access":"2","sources":"No regular guidance; Workshops/seminars; Faculty/teachers","support":"Customer and market research","aifreq":"Occasionally","aitool":"ChatGPT","aiconf":"2","aiconcern":"Privacy/data security","wanted":"Track startup progress","format":"Guided checklist","lang":"Hindi and English","time":"3–4 hours","benefit":"Confirm customer need","willing":"Probably yes","trust":"Free or low-cost access","additional":"Flexible learning that fits study schedule"}];
+
+const PAL = ['#ff5d8f','#8b6bff','#12d6b6','#ffab2e','#4d8dff','#a3e635','#ff7ac6','#48d1ff','#ff8b5c','#b98cff'];
+const FILTERS = {
+  field:'field', edu:'edu', stage:'stage', firstgen:'firstgen', lang:'lang', willing:'willing'
+};
+const state = { field:'', edu:'', stage:'', firstgen:'', lang:'', willing:'',
+                mode:'count', q:'', sort:{k:'id',d:1}, page:0 };
+const PAGE = 12;
+
+const $ = id => document.getElementById(id);
+const uniq = (arr) => [...new Set(arr)].filter(v=>v!=='' && v!=null);
+
+function matches(r, skipKey){
+  for (const k in FILTERS){
+    if (skipKey === k) continue;
+    if (state[k] && r[FILTERS[k]] !== state[k]) return false;
+  }
+  if (state.q){
+    const hay = Object.values(r).join(' ').toLowerCase();
+    if (!hay.includes(state.q.toLowerCase())) return false;
+  }
+  return true;
+}
+const filtered = (skipKey) => DATA.filter(r => matches(r, skipKey));
+
+function tally(rows, key, multi){
+  const map = new Map();
+  rows.forEach(r => {
+    const raw = r[key];
+    if (raw == null || raw === '') return;
+    if (multi){
+      String(raw).split(';').forEach(p => { const v = p.trim(); if (v) map.set(v, (map.get(v)||0)+1); });
+    } else {
+      map.set(raw, (map.get(raw)||0)+1);
+    }
+  });
+  return [...map.entries()].sort((a,b)=> b[1]-a[1]);
+}
+function totalFor(rows, key, multi){
+  if (!multi) return rows.length;
+  return rows.reduce((n,r)=> n + (r[key] ? String(r[key]).split(';').filter(s=>s.trim()).length : 0), 0) || 1;
+}
+const pc = (v,t) => t ? (v/t*100) : 0;
+const fmt = (v,t) => state.mode==='pct' ? pc(v,t).toFixed(0)+'%' : v;
+
+/* ---------- tooltip ---------- */
+const tip = $('tip');
+function bindTip(el, html){
+  el.addEventListener('mousemove', e => {
+    tip.innerHTML = html;
+    tip.style.opacity = 1;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - w - 10) + 'px';
+    tip.style.top  = Math.max(e.clientY - h - 12, 8) + 'px';
+  });
+  el.addEventListener('mouseleave', () => tip.style.opacity = 0);
+}
+
+/* ---------- bars ---------- */
+function drawBars(el, rows, key, opts={}){
+  const { multi=false, filterKey=null, limit=14 } = opts;
+  const data = tally(rows, key, multi).slice(0, limit);
+  const tot = totalFor(rows, key, multi);
+  el.innerHTML = '';
+  if (!data.length){ el.innerHTML = '<div class="empty">No data under these filters.</div>'; return; }
+  const max = Math.max(...data.map(d=>d[1]));
+  data.forEach(([label, val], i) => {
+    const color = PAL[i % PAL.length];
+    const canClick = filterKey && !multi;
+    const row = document.createElement('div');
+    row.className = 'brow' + (canClick ? '' : ' static');
+    row.innerHTML =
+      '<div class="blabel">' + esc(label) + '</div>' +
+      '<div class="btrack"><div class="bfill" style="width:0;background:linear-gradient(90deg,'+color+','+color+'bb)"></div></div>' +
+      '<div class="bval">' + fmt(val,tot) + '<span>' + (state.mode==='pct' ? val+' of '+tot : pc(val,tot).toFixed(0)+'%') + '</span></div>';
+    requestAnimationFrame(()=>{ row.querySelector('.bfill').style.width = (val/max*100) + '%'; });
+    bindTip(row, '<b>'+esc(label)+'</b><br>'+val+' of '+tot+' respondents · '+pc(val,tot).toFixed(0)+'%');
+    if (canClick){
+      row.title = 'Click to filter by ' + label;
+      row.onclick = () => { state[filterKey] = state[filterKey] === label ? '' : label; syncSelects(); renderAll(); };
+    }
+    el.appendChild(row);
+  });
+}
+
+/* ---------- donut ---------- */
+function drawDonut(el, rows, key, opts={}){
+  const { filterKey=null, limit=6 } = opts;
+  let data = tally(rows, key);
+  if (!data.length){ el.innerHTML = '<div class="empty">No data under these filters.</div>'; return; }
+  if (data.length > limit){
+    const head = data.slice(0, limit-1);
+    head.push(['Other', data.slice(limit-1).reduce((s,d)=>s+d[1],0)]);
+    data = head;
+  }
+  const tot = data.reduce((s,d)=>s+d[1],0) || 1;
+  const r = 54, cx = 75, cy = 75, sw = 22, C = 2*Math.PI*r;
+  let off = 0, segs = '', leg = '';
+  data.forEach(([label, val], i) => {
+    const color = PAL[i % PAL.length];
+    const dash = val/tot*C;
+    segs += '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="'+sw+'" ' +
+            'stroke-dasharray="'+dash.toFixed(2)+' '+(C-dash).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" ' +
+            'transform="rotate(-90 '+cx+' '+cy+')"><title>'+esc(label)+': '+val+'</title></circle>';
+    off += dash;
+    leg += '<li data-v="'+esc(label)+'"><span class="dot" style="background:'+color+'"></span>'+esc(label)+
+           '<b>'+val+'</b><em>'+pc(val,tot).toFixed(0)+'%</em></li>';
+  });
+  el.innerHTML = '<svg class="donut" viewBox="0 0 150 150">'+segs+
+    '<text x="75" y="72" text-anchor="middle" font-size="26">'+tot+'</text>'+
+    '<text class="cap" x="75" y="90" text-anchor="middle" font-size="9" letter-spacing="1.4">RESPONDENTS</text></svg>'+
+    '<ul class="leg">'+leg+'</ul>';
+  if (filterKey){
+    el.querySelectorAll('.leg li').forEach(li => {
+      li.onclick = () => {
+        const v = li.dataset.v;
+        state[filterKey] = state[filterKey] === v ? '' : v;
+        syncSelects(); state.page = 0; renderAll();
+      };
+    });
+  }
+}
+
+/* ---------- likert ---------- */
+function drawLikert(el, rows){
+  const series = [
+    {key:'interest', color:'#ff5d8f', name:'Interest'},
+    {key:'aiconf',   color:'#8b6bff', name:'AI confidence'},
+    {key:'access',   color:'#12d6b6', name:'Guidance access'}
+  ];
+  const counts = series.map(s => {
+    const arr = [0,0,0,0,0];
+    rows.forEach(r => { const v = +r[s.key]; if (v>=1 && v<=5) arr[v-1]++; });
+    return { ...s, arr, n: arr.reduce((a,b)=>a+b,0) || 1 };
+  });
+  const max = Math.max(1, ...counts.flatMap(c=>c.arr));
+  let html = '<div class="lik">';
+  for (let i=0;i<5;i++){
+    html += '<div class="likcell"><div class="likbars">';
+    counts.forEach(c => {
+      const h = Math.max(2, c.arr[i]/max*100);
+      html += '<div class="likb" style="height:0;background:'+c.color+'" data-h="'+h+'" data-tip="'+
+              c.name+' · '+ (i+1) +'/5 — '+c.arr[i]+' respondents"></div>';
+    });
+    html += '</div><div class="likn">'+(i+1)+'</div></div>';
+  }
+  html += '</div>';
+  el.innerHTML = html;
+  requestAnimationFrame(()=>{
+    el.querySelectorAll('.likb').forEach(b => { b.style.height = b.dataset.h + '%'; });
+  });
+  el.querySelectorAll('.likb').forEach(b => bindTip(b, b.dataset.tip.replace(' — ', '<br>')));
+}
+
+/* ---------- kpis ---------- */
+function drawKpis(rows){
+  const n = rows.length;
+  const mean = k => { const v = rows.map(r=>+r[k]).filter(x=>x>=1&&x<=5); return v.length ? (v.reduce((a,b)=>a+b,0)/v.length) : 0; };
+  const firstgen = rows.filter(r=>r.firstgen==='Yes').length;
+  const willing = rows.filter(r=>r.willing==='Definitely yes'||r.willing==='Probably yes').length;
+  const noGuide = rows.filter(r=>String(r.sources||'').includes('No regular guidance')).length;
+  const novices = rows.filter(r=>r.aiconf && +r.aiconf<=2).length;
+  const items = [
+    ['Respondents', n, 'matching current filters', '#ff5d8f'],
+    ['First-generation', pc(firstgen,n).toFixed(0)+'%', firstgen+' of '+n, '#8b6bff'],
+    ['Entrepreneurial interest', mean('interest').toFixed(2), 'mean, 1–5', '#12d6b6'],
+    ['AI confidence', mean('aiconf').toFixed(2), novices+' score 1–2 of 5', '#ffab2e'],
+    ['No regular guidance', pc(noGuide,n).toFixed(0)+'%', noGuide+' of '+n, '#4d8dff'],
+    ['Would use Sathi', pc(willing,n).toFixed(0)+'%', willing+' definitely or probably', '#a3e635']
+  ];
+  $('kpis').innerHTML = items.map(([k,v,d,c]) =>
+    '<div class="kpi" style="--c:'+c+'"><span class="kpi-k">'+k+'</span><span class="kpi-v">'+v+'</span><span class="kpi-d">'+d+'</span></div>').join('');
+}
+
+/* ---------- table ---------- */
+const COLS = [
+  {k:'id',    t:'ID'},
+  {k:'field', t:'Study field'},
+  {k:'edu',   t:'Level'},
+  {k:'stage', t:'Stage'},
+  {k:'challenge', t:'Urgent challenge'},
+  {k:'support', t:'Needed support'},
+  {k:'willing', t:'Willingness'},
+  {k:'lang', t:'Language'},
+  {k:'time',  t:'Time/week'}
+];
+const TAGCOLOR = {'Definitely yes':'#a3e635','Probably yes':'#12d6b6','Not sure':'#ffab2e','Probably no':'#ff5d8f'};
+function drawTable(rows){
+  const s = state.sort;
+  const sorted = [...rows].sort((a,b)=>{
+    const x = String(a[s.k]||''), y = String(b[s.k]||'');
+    return x.localeCompare(y, undefined, {numeric:true}) * s.d;
+  });
+  const pages = Math.max(1, Math.ceil(sorted.length/PAGE));
+  if (state.page >= pages) state.page = pages-1;
+  const slice = sorted.slice(state.page*PAGE, state.page*PAGE+PAGE);
+
+  $('thr').innerHTML = COLS.map(c =>
+    '<th data-k="'+c.k+'">'+c.t+(s.k===c.k ? '<span class="ar">'+(s.d>0?'▲':'▼')+'</span>' : '')+'</th>').join('');
+  $('thr').querySelectorAll('th').forEach(th => th.onclick = () => {
+    const k = th.dataset.k;
+    state.sort = { k, d: state.sort.k===k ? -state.sort.d : 1 };
+    drawTable(rows);
+  });
+
+  $('tb').innerHTML = slice.map(r => {
+    const wc = TAGCOLOR[r.willing] || '#a99bc9';
+    return '<tr><td>'+esc(r.id)+'</td><td>'+esc(r.field)+'</td><td>'+esc(r.edu)+'</td><td>'+esc(r.stage)+'</td>' +
+      '<td>'+esc(r.challenge)+'</td><td>'+esc(r.support)+'</td>' +
+      '<td><span class="tag" style="color:'+wc+';border-color:'+wc+'55;background:'+wc+'14">'+esc(r.willing||'—')+'</span></td>' +
+      '<td>'+esc(r.lang)+'</td><td>'+esc(r.time)+'</td></tr>';
+  }).join('');
+  $('tempty').style.display = sorted.length ? 'none' : 'block';
+  $('pinfo').textContent = sorted.length
+    ? 'Showing ' + (state.page*PAGE+1) + '–' + Math.min((state.page+1)*PAGE, sorted.length) + ' of ' + sorted.length
+    : '0 results';
+  $('prev').disabled = state.page === 0;
+  $('next').disabled = state.page >= pages-1;
+  $('prev').style.opacity = $('prev').disabled ? .45 : 1;
+  $('next').style.opacity = $('next').disabled ? .45 : 1;
+}
+
+/* ---------- selects ---------- */
+const SELECT_DEFS = [
+  ['f-field','field','field','All study fields'],
+  ['f-edu','edu','edu','All levels'],
+  ['f-stage','stage','stage','All stages'],
+  ['f-firstgen','firstgen','firstgen','All'],
+  ['f-lang','lang','lang','All languages'],
+  ['f-willing','willing','willing','All answers']
+];
+function buildSelects(){
+  SELECT_DEFS.forEach(([id, stateKey, dataKey, allLabel]) => {
+    const el = $(id);
+    const opts = uniq(DATA.map(r=>r[dataKey])).sort();
+    el.innerHTML = '<option value="">'+allLabel+'</option>' +
+      opts.map(o=>'<option value="'+esc(o)+'">'+esc(o)+' ('+DATA.filter(r=>r[dataKey]===o).length+')</option>').join('');
+    el.onchange = () => { state[stateKey] = el.value; state.page = 0; renderAll(); };
+  });
+}
+function syncSelects(){
+  SELECT_DEFS.forEach(([id, stateKey]) => { $(id).value = state[stateKey] || ''; });
+}
+
+/* ---------- csv ---------- */
+function downloadCsv(){
+  const rows = filtered();
+  const keys = ['id','field','edu','year','firstgen','fambiz','interest','stage','biztype','motivation',
+                'challenge','access','sources','support','aifreq','aitool','aiconf','aiconcern','wanted',
+                'format','lang','time','benefit','willing','trust','additional'];
+  const head = keys.join(',');
+  const body = rows.map(r => keys.map(k => '"'+String(r[k]==null?'':r[k]).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob = new Blob([head+'\n'+body], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ai_startup_saathi_filtered.csv';
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ---------- render ---------- */
+function renderAll(){
+  const rows = filtered();
+  $('count').innerHTML = 'Showing <b>'+rows.length+'</b> of '+DATA.length+' respondents';
+  drawKpis(rows);
+  drawBars($('c-challenge'), rows, 'challenge', {filterKey:null});
+  drawDonut($('c-field'), rows, 'field', {filterKey:'field'});
+  drawBars($('c-stage'), rows, 'stage', {filterKey:'stage'});
+  drawBars($('c-wanted'), rows, 'wanted');
+  drawBars($('c-support'), rows, 'support');
+  drawLikert($('c-likert'), rows);
+  drawDonut($('c-willing'), rows, 'willing', {filterKey:'willing'});
+  drawBars($('c-time'), rows, 'time');
+  drawBars($('c-lang'), rows, 'lang', {filterKey:'lang'});
+  drawBars($('c-aitool'), rows, 'aitool');
+  drawBars($('c-concern'), rows, 'aiconcern');
+  drawBars($('c-trust'), rows, 'trust', {multi:true});
+  drawBars($('c-sources'), rows, 'sources', {multi:true});
+  drawBars($('c-benefit'), rows, 'benefit');
+  drawBars($('c-format'), rows, 'format');
+  drawTable(rows);
+}
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- boot ---------- */
+buildSelects();
+$('mode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.mode = b.dataset.mode;
+  [...$('mode').children].forEach(x => x.classList.toggle('on', x===b));
+  renderAll();
+});
+$('reset').onclick = () => {
+  Object.keys(FILTERS).forEach(k => state[k] = '');
+  state.q = ''; $('q').value = ''; state.page = 0; state.sort = {k:'id', d:1};
+  syncSelects(); renderAll();
+};
+$('csv').onclick = downloadCsv;
+$('q').addEventListener('input', e => { state.q = e.target.value; state.page = 0; renderAll(); });
+$('prev').onclick = () => { if (state.page>0){ state.page--; drawTable(filtered()); } };
+$('next').onclick = () => { state.page++; drawTable(filtered()); };
+renderAll();
+</script>
+</body>
+</html>
